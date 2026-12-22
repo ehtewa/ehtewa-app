@@ -4,18 +4,6 @@ import 'package:image/image.dart' as img;
 
 /// معالجة الصور على الموبايل: نسخة واضحة مصغّرة، ونسخة مغبشة بجد (مش بلور في الواجهة).
 class ImageTools {
-  static Future<File?> _decode(File src) async {
-    try {
-      final bytes = await src.readAsBytes();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) return null;
-      return File('${src.path}.work')
-        ..writeAsBytesSync(img.encodeJpg(decoded, quality: 92));
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// نسخة واضحة بعرض محدود (للثمبنيل الحقيقي).
   static Future<File?> clearThumb(File src, {int width = 540, int quality = 82}) async {
     try {
