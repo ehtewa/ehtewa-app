@@ -87,7 +87,8 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
         child: StreamBuilder<Map<String, dynamic>>(
           stream: AdminService.config(),
           builder: (BuildContext context, AsyncSnapshot<Map<String, dynamic>> cfgSnap) {
-            final handle = (cfgSnap.data?['instapay'] ?? '') as String;
+            final raw = ((cfgSnap.data?['instapay'] ?? '') as String).trim();
+            final handle = raw.isEmpty ? kDefaultInstapay : raw;
             return StreamBuilder<PaymentRequest?>(
               stream: ChatService.myLatestPayment(widget.user.uid),
               builder: (BuildContext context, AsyncSnapshot<PaymentRequest?> paySnap) {
@@ -230,7 +231,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                                       border: Border.all(color: C.line),
                                     ),
                                     child: Text(
-                                      handle.isEmpty ? 'لسه متحددش — كلّم الإدارة من الشات' : handle,
+                                      handle,
                                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                                     ),
                                   ),

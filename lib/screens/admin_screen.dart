@@ -528,7 +528,9 @@ class _SettingsTabState extends State<_SettingsTab> {
     AdminService.config().first.then((Map<String, dynamic> v) {
       if (!mounted) return;
       setState(() {
-        _instapay.text = (v['instapay'] ?? '') as String;
+        _instapay.text = ((v['instapay'] ?? '') as String).trim().isEmpty
+            ? kDefaultInstapay
+            : (v['instapay'] as String);
         _whatsapp.text = (v['whatsapp'] ?? '') as String;
         _loaded = true;
       });

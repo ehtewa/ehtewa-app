@@ -117,6 +117,9 @@ class AppUser {
 
 const String kAdminEmail = 'solygalal30@gmail.com';
 
+// عنوان إنستاباي بتاع أحمد (٢٢ ديسمبر ٢٠٢٦) — بيتغير من لوحة الأدمن لو حب.
+const String kDefaultInstapay = 'https://ipn.eg/S/karinoo286/instapay/46uqlf';
+
 class Plan {
   final String id;
   final String label;
