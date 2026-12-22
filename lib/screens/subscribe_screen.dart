@@ -144,7 +144,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                     Center(
                       child: Text(
                         active
-                            ? tr('باقي ${widget.user.daysLeft} يوم على نهاية اشتراكك')
+                            ? (currentLang == 'ar' ? 'باقي ${widget.user.daysLeft} يوم على نهاية اشتراكك' : '${widget.user.daysLeft} days left in your subscription')
                             : tr('افتح كل الفيديوهات والصور المقفولة والمحتوى الجديد أول ما ينزل'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.7),
@@ -199,7 +199,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                                 ),
                                 Spacer(),
                                 Text(
-                                  tr('${kPlans[i].amount} ج.م'),
+                                  '${kPlans[i].amount} ${currentLang == 'ar' ? 'ج.م' : 'EGP'}',
                                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: C.orange),
                                 ),
                               ],
@@ -261,7 +261,7 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
                             ),
                             SizedBox(height: 12),
                             Text(
-                              tr('حوّل ${kPlans[_plan].amount} ج.م على العنوان ده، وبعدها ارفع صورة التحويل تحت.'),
+                              (currentLang == 'ar' ? 'حوّل ${kPlans[_plan].amount} ج.م على العنوان ده، وبعدها ارفع صورة التحويل تحت.' : 'Transfer ${kPlans[_plan].amount} EGP to this address, then upload the receipt below.'),
                               style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7),
                             ),
                           ],

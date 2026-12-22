@@ -139,11 +139,12 @@ class MediaPlugin(private val context: Context) : MethodChannel.MethodCallHandle
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(inputPath)
-            val bitmap: Bitmap? = try {
+            val frame: Bitmap? = try {
                 retriever.getScaledFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 540, 960)
             } catch (e: Exception) {
                 retriever.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            } ?: return null
+            }
+            val bitmap: Bitmap = frame ?: return null
             val out = File(context.cacheDir, "thumb_${System.currentTimeMillis()}.jpg")
             FileOutputStream(out).use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream)

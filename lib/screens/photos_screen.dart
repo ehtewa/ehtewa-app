@@ -79,7 +79,7 @@ class PhotosScreen extends StatelessWidget {
                 children: [
                   Spacer(),
                   Text(
-                    tr('${photos.length} صورة'),
+                    '${photos.length} ${currentLang == 'ar' ? 'صورة' : 'photos'}',
                     style: TextStyle(color: C.muted, fontSize: 12),
                   ),
                 ],

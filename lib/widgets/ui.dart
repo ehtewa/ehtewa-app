@@ -389,7 +389,7 @@ class VideoTile extends StatelessWidget {
           ),
           SizedBox(height: 2),
           Text(
-            tr('${compactNumber(video.views)} مشاهدة'),
+            '${compactNumber(video.views)} ${currentLang == 'ar' ? 'مشاهدة' : 'views'}',
             style: TextStyle(fontSize: 11, color: C.muted),
           ),
         ],
@@ -452,7 +452,7 @@ class VideoRow extends StatelessWidget {
                   ),
                   SizedBox(height: 6),
                   Text(
-                    tr('${compactNumber(video.views)} مشاهدة · ${timeAgo(video.createdAt)}'),
+                    '${compactNumber(video.views)} ${currentLang == 'ar' ? 'مشاهدة' : 'views'} · ${timeAgo(video.createdAt)}',
                     style: TextStyle(fontSize: 11, color: C.muted),
                   ),
                 ],
