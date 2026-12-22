@@ -1,6 +1,6 @@
 import json, urllib.request, urllib.error, datetime
 
-KEY = 'AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg'
+KEY = 'AIzaSyASmDDdU3DddwV_4oVyXY4T_Kd256d7bss'
 BASE = 'https://firestore.googleapis.com/v1/projects/ehtewa/databases/(default)/documents'
 
 

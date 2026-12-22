@@ -1,6 +1,6 @@
 import json, urllib.request, urllib.error, time
 
-KEY = 'AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg'
+KEY = 'AIzaSyASmDDdU3DddwV_4oVyXY4T_Kd256d7bss'
 PROJ = 'ehtewa'
 
 
