@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: C.card,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (BuildContext ctx) {
@@ -42,7 +42,7 @@ class HomeScreen extends StatelessWidget {
         final bool isAr = LangScope.codeOf(ctx) == 'ar';
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,16 +54,16 @@ class HomeScreen extends StatelessWidget {
                     decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
-                const SizedBox(height: 18),
-                Text(user.email, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
+                SizedBox(height: 18),
+                Text(user.email, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                SizedBox(height: 6),
                 Text(
                   user.isSubscriber
                       ? '${t.t('active_until')} ${user.daysLeft} ${t.t('days')}'
                       : t.t('not_subscribed'),
                   style: TextStyle(fontSize: 12.5, color: user.isSubscriber ? C.orange : C.muted),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
                 if (!user.isSubscriber)
                   PrimaryButton(
                     label: t.t('subscribe_cta'),
@@ -72,17 +72,17 @@ class HomeScreen extends StatelessWidget {
                       _openSubscribe(context);
                     },
                   ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Row(
                   children: [
-                    Text(t.t('language'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
-                    const Spacer(),
+                    Text(t.t('language'), style: TextStyle(fontSize: 12.5, color: C.muted)),
+                    Spacer(),
                     Pill(
                       label: t.t('arabic'),
                       selected: isAr,
                       onTap: () => LangScope.controllerOf(ctx)?.set('ar'),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Pill(
                       label: t.t('english'),
                       selected: !isAr,
@@ -90,7 +90,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 GhostButton(
                   label: t.t('favorites'),
                   icon: Icons.bookmark_border_rounded,
@@ -101,7 +101,7 @@ class HomeScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 GhostButton(
                   label: t.t('download'),
                   icon: Icons.download_rounded,
@@ -112,7 +112,7 @@ class HomeScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 GhostButton(
                   label: t.t('invite_code'),
                   icon: Icons.confirmation_number_outlined,
@@ -122,19 +122,19 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 if (user.isAdmin) ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   GhostButton(
                     label: t.t('admin_panel'),
                     icon: Icons.admin_panel_settings_outlined,
                     onPressed: () {
                       Navigator.of(ctx).pop();
                       Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const AdminScreen()),
+                        MaterialPageRoute<void>(builder: (_) => AdminScreen()),
                       );
                     },
                   ),
                 ],
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 GhostButton(
                   label: t.t('sign_out'),
                   icon: Icons.logout_rounded,
@@ -158,12 +158,12 @@ class HomeScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
         backgroundColor: C.card,
-        title: Text(t.t('invite_code'), style: const TextStyle(fontSize: 16)),
+        title: Text(t.t('invite_code'), style: TextStyle(fontSize: 16)),
         content: TextField(
           controller: ctrl,
           textCapitalization: TextCapitalization.characters,
-          style: const TextStyle(fontSize: 16, letterSpacing: 2),
-          decoration: const InputDecoration(hintText: 'ABC123'),
+          style: TextStyle(fontSize: 16, letterSpacing: 2),
+          decoration: InputDecoration(hintText: 'ABC123'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t.t('cancel'))),
@@ -194,7 +194,7 @@ class HomeScreen extends StatelessWidget {
     return StreamBuilder<List<VideoItem>>(
       stream: ContentService.videos(),
       builder: (BuildContext context, AsyncSnapshot<List<VideoItem>> snap) {
-        final videos = snap.data ?? const <VideoItem>[];
+        final videos = snap.data ?? <VideoItem>[];
         final fresh = videos.take(2).toList();
         final popular = <VideoItem>[...videos]..sort((VideoItem a, VideoItem b) => b.views.compareTo(a.views));
         return RefreshIndicator(
@@ -202,16 +202,16 @@ class HomeScreen extends StatelessWidget {
           backgroundColor: C.card,
           onRefresh: () async {},
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(bottom: 24),
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(
                   children: [
                     GestureDetector(
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('الإشعارات هتتضاف في التحديث الجاي.')),
+                          SnackBar(content: Text(tr('الإشعارات هتتضاف في التحديث الجاي.'))),
                         );
                       },
                       child: Container(
@@ -222,10 +222,10 @@ class HomeScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: C.line),
                         ),
-                        child: const Icon(Icons.notifications_none_rounded, color: C.text, size: 20),
+                        child: Icon(Icons.notifications_none_rounded, color: C.text, size: 20),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     GestureDetector(
                       onTap: () => _openAccount(context),
                       child: Container(
@@ -238,57 +238,57 @@ class HomeScreen extends StatelessWidget {
                         ),
                         child: Center(
                           child: Text(
-                            user.email.isEmpty ? '؟' : user.email.substring(0, 1).toUpperCase(),
-                            style: const TextStyle(color: C.orange, fontWeight: FontWeight.w700, fontSize: 16),
+                            user.email.isEmpty ? tr('؟') : user.email.substring(0, 1).toUpperCase(),
+                            style: TextStyle(color: C.orange, fontWeight: FontWeight.w700, fontSize: 16),
                           ),
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     Row(
                       children: [
-                        const Text('احتواء', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 5),
+                        Text(tr('احتواء'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                        SizedBox(width: 5),
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: const BoxDecoration(color: C.orange, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: C.orange, shape: BoxShape.circle),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 18, 16, 2),
-                child: Text('أهلًا بيك في احتواء', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                child: Text(tr('أهلًا بيك في احتواء'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 2, 16, 8),
                 child: Text(
-                  'جديد النهاردة جاهز... ابدأ من هنا',
+                  tr('جديد النهاردة جاهز... ابدأ من هنا'),
                   style: TextStyle(color: C.muted, fontSize: 12.5),
                 ),
               ),
-              SectionHeader(title: 'الجديد', actionLabel: 'الكل', onAction: () => onOpenTab(1)),
+              SectionHeader(title: tr('الجديد'), actionLabel: tr('الكل'), onAction: () => onOpenTab(1)),
               if (snap.connectionState == ConnectionState.waiting)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(child: CircularProgressIndicator(color: C.orange)),
                 )
               else if (fresh.isEmpty)
-                const EmptyState(
-                  title: 'مفيش فيديوهات لسه',
-                  subtitle: 'أول ما محتوى ينزل هيظهر هنا.',
+                EmptyState(
+                  title: tr('مفيش فيديوهات لسه'),
+                  subtitle: tr('أول ما محتوى ينزل هيظهر هنا.'),
                 )
               else
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (int i = 0; i < fresh.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 12),
+                        if (i > 0) SizedBox(width: 12),
                         Expanded(
                           child: VideoTile(
                             video: fresh[i],
@@ -300,46 +300,9 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () => onOpenTab(3),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
-                  decoration: BoxDecoration(
-                    gradient: kGradient,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('الچيم مع احتواء', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-                            const SizedBox(height: 4),
-                            Text(
-                              'برنامج ٧ أيام للمبتدئين، فيديو كل يوم',
-                              style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: const Text('ابدأ', style: TextStyle(color: C.orange, fontWeight: FontWeight.w700, fontSize: 14)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SectionHeader(title: 'الأكثر مشاهدة', actionLabel: 'الكل', onAction: () => onOpenTab(1)),
+              SizedBox(height: 16),
+              SizedBox(height: 10),
+              SectionHeader(title: tr('الأكثر مشاهدة'), actionLabel: tr('الكل'), onAction: () => onOpenTab(1)),
               for (final VideoItem v in popular.take(6))
                 VideoRow(
                   video: v,

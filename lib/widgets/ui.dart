@@ -1,3 +1,4 @@
+import '../l10n.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -68,23 +69,23 @@ class AppField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: C.muted, fontSize: 13, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
+        Text(label, style: TextStyle(color: C.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+        SizedBox(height: 8),
         TextField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
           maxLines: maxLines,
-          style: const TextStyle(color: C.text, fontSize: 15),
+          style: TextStyle(color: C.text, fontSize: 15),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: C.muted),
+            hintStyle: TextStyle(color: C.muted),
             filled: true,
             fillColor: C.card,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.line)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.line)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.orange)),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: C.line)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: C.line)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: C.orange)),
           ),
         ),
       ],
@@ -114,7 +115,7 @@ class PrimaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
@@ -122,8 +123,8 @@ class PrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-                  Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  if (icon != null) ...[Icon(icon, size: 20), SizedBox(width: 8)],
+                  Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ],
               ),
       ),
@@ -146,14 +147,14 @@ class GhostButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: C.text,
-          side: const BorderSide(color: C.line),
+          side: BorderSide(color: C.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[Icon(icon, size: 18, color: C.muted), const SizedBox(width: 8)],
-            Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            if (icon != null) ...[Icon(icon, size: 18, color: C.muted), SizedBox(width: 8)],
+            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -170,15 +171,15 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const Spacer(),
+          Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Spacer(),
           if (actionLabel != null)
             GestureDetector(
               onTap: onAction,
-              child: Text(actionLabel!, style: const TextStyle(color: C.orange, fontSize: 13, fontWeight: FontWeight.w600)),
+              child: Text(actionLabel!, style: TextStyle(color: C.orange, fontSize: 13, fontWeight: FontWeight.w600)),
             ),
         ],
       ),
@@ -197,7 +198,7 @@ class Pill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? C.orange : C.card,
           borderRadius: BorderRadius.circular(20),
@@ -224,7 +225,7 @@ class Badge3D extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: filled ? C.orange : C.bg.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(8),
@@ -284,8 +285,8 @@ class LockBox extends StatelessWidget {
               child: Icon(Icons.lock_outline, color: C.orange, size: compact ? 18 : 24),
             ),
             if (!compact) ...[
-              const SizedBox(height: 12),
-              const Text('محتوى للمشتركين', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              SizedBox(height: 12),
+              Text(tr('محتوى للمشتركين'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ],
           ],
         ),
@@ -304,15 +305,15 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 48, color: C.muted),
-            const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 13)),
+            SizedBox(height: 16),
+            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
+            Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 13)),
           ],
         ),
       ),
@@ -342,7 +343,7 @@ class VideoTile extends StatelessWidget {
                 children: [
                   AppThumb(url: video.thumb, seed: video.id.hashCode),
                   if (locked)
-                    const LockBox(compact: true)
+                    LockBox(compact: true)
                   else
                     Center(
                       child: Container(
@@ -353,43 +354,43 @@ class VideoTile extends StatelessWidget {
                           color: Colors.black.withValues(alpha: 0.45),
                           border: Border.all(color: Colors.white24),
                         ),
-                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
+                        child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
                       ),
                     ),
                   Positioned(
                     top: 8,
                     left: 8,
                     child: locked
-                        ? const Badge3D(label: 'مقفول', filled: false)
-                        : (video.isNew ? const Badge3D(label: 'جديد') : const SizedBox.shrink()),
+                        ? Badge3D(label: tr('مقفول'), filled: false)
+                        : (video.isNew ? Badge3D(label: tr('جديد')) : SizedBox.shrink()),
                   ),
                   Positioned(
                     bottom: 8,
                     right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(video.durationLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      child: Text(video.durationLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             video.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
-            '${compactNumber(video.views)} مشاهدة',
-            style: const TextStyle(fontSize: 11, color: C.muted),
+            tr('${compactNumber(video.views)} مشاهدة'),
+            style: TextStyle(fontSize: 11, color: C.muted),
           ),
         ],
       ),
@@ -409,7 +410,7 @@ class VideoRow extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             ClipRRect(
@@ -421,24 +422,24 @@ class VideoRow extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     AppThumb(url: video.thumb, seed: video.id.hashCode),
-                    if (locked) const LockBox(compact: true),
+                    if (locked) LockBox(compact: true),
                     Positioned(
                       bottom: 5,
                       right: 5,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text(video.durationLabel, style: const TextStyle(fontSize: 10)),
+                        child: Text(video.durationLabel, style: TextStyle(fontSize: 10)),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,12 +448,12 @@ class VideoRow extends StatelessWidget {
                     video.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.4),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.4),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
-                    '${compactNumber(video.views)} مشاهدة · ${timeAgo(video.createdAt)}',
-                    style: const TextStyle(fontSize: 11, color: C.muted),
+                    tr('${compactNumber(video.views)} مشاهدة · ${timeAgo(video.createdAt)}'),
+                    style: TextStyle(fontSize: 11, color: C.muted),
                   ),
                 ],
               ),

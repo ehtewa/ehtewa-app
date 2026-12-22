@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../firebase_options.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
+import '../services/notify_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'auth_screen.dart';
@@ -34,6 +35,7 @@ class _BootstrapScreenState extends State<BootstrapScreen> {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
       }
+      await NotifyService.init();
       if (mounted) setState(() => _ready = true);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());

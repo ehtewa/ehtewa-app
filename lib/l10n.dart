@@ -2,6 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// ترجمة بسيطة: كل نص ليه مفتاح، والجدول تحت فيه العربي والإنجليزي.
+String _current = 'ar';
+String get currentLang => _current;
+
+/// ترجمة مباشرة من العربي للإنجليزي — بتشتغل من غير context.
+String tr(String ar) {
+  if (_current == 'ar') return ar;
+  return _ar2en[ar] ?? ar;
+}
+
 class L {
   final String code;
   const L(this.code);
@@ -31,6 +40,7 @@ class LangController extends ChangeNotifier {
     final saved = prefs.getString('lang');
     if (saved != null && L.supported.contains(saved)) {
       _code = saved;
+      _current = saved;
       notifyListeners();
     }
   }
@@ -38,6 +48,7 @@ class LangController extends ChangeNotifier {
   Future<void> set(String value) async {
     if (!L.supported.contains(value) || value == _code) return;
     _code = value;
+    _current = value;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lang', value);
@@ -58,6 +69,71 @@ class LangScope extends InheritedNotifier<LangController> {
     return scope?.notifier?.code ?? 'ar';
   }
 }
+
+const Map<String, String> _ar2en = {
+  'اكتب إيميل صح.': 'Enter a valid email.',
+  'الباسورد ٦ حروف على الأقل.': 'Password must be at least 6 characters.',
+  'اكتب إيميلك الأول عشان نبعت رابط تغيير الباسورد.': 'Enter your email first so we can send the reset link.',
+  'بعتنالك رابط تغيير الباسورد على الإيميل.': 'A password reset link was sent to your email.',
+  'احتواء': 'Ehtewa',
+  'فيديوهات رقص، جيم، وصور — محتوى مجاني ومحتوى للمشتركين': 'Dance videos, gym and photos — free and subscriber content',
+  'الإيميل': 'Email',
+  'الباسورد': 'Password',
+  '٦ حروف على الأقل': 'At least 6 characters',
+  'إنشاء الحساب': 'Create account',
+  'دخول': 'Sign in',
+  'عندك حساب؟ ادخل': 'Have an account? Sign in',
+  'معندكش حساب؟ اعمل حساب جديد': 'No account? Create one',
+  'نسيت الباسورد؟': 'Forgot password?',
+  'بإنشاء حساب أنت موافق على إن المحتوى للمشتركين محمي ومينفعش يتنشر.': 'By signing up you agree that subscriber content is protected and must not be shared.',
+  'الكل': 'All',
+  'مجاني': 'Free',
+  'مشتركين': 'Subscribers',
+  'الأحدث': 'Latest',
+  'البحث هيتضاف في التحديث الجاي.': 'Search is coming in a future update.',
+  'الفيديوهات': 'Videos',
+  'مفيش فيديوهات هنا': 'No videos here',
+  'جرّب فلتر تاني أو استنى محتوى جديد.': 'Try another filter or wait for new content.',
+  'إغلاق': 'Close',
+  'الصور': 'Photos',
+  'مفيش صور لسه': 'No photos yet',
+  'الصور هتنزل هنا أول ما تتضاف.': 'Photos will appear here once added.',
+  'الصورة كبيرة — جرّب صورة تانية أصغر.': 'Image too large — try a smaller one.',
+  'مش قادر يفتح الصور. جرّب تاني.': 'Could not open photos. Try again.',
+  'ارفع صورة التحويل الأول.': 'Upload the receipt first.',
+  'وصلنا طلبك. أول ما الأدمن يراجعه اشتراكك هيتفعّل.': 'Request received. It activates after review.',
+  'الطلب مبعتش — جرّب تاني.': 'Could not send — try again.',
+  'اشتراكك شغال': 'Your subscription is active',
+  'اشترك في احتواء': 'Subscribe to Ehtewa',
+  'افتح كل الفيديوهات والصور المقفولة والمحتوى الجديد أول ما ينزل': 'Unlock all locked videos, photos and new content',
+  'طلب اشتراكك تحت المراجعة. هيتفعّل بعد ما الأدمن يتأكد من التحويل.': 'Your request is under review. It activates once the admin verifies the transfer.',
+  'الدفع بإنستاباي': 'Pay with InstaPay',
+  'اتنسخ.': 'Copied.',
+  'نسخ': 'Copy',
+  'ارفع صورة التحويل': 'Upload receipt',
+  'تغيير': 'Change',
+  'اشترك الآن': 'Subscribe now',
+  'بعد التحويل هتفتح الشاشات المقفولة على طول بعد موافقة الإدارة.': 'Locked screens unlock right after approval.',
+  'رجوع': 'Back',
+  'الرسالة مبعتتش — جرّب تاني.': 'Message not sent — try again.',
+  'إدارة احتواء': 'Ehtewa support',
+  'بترد عليك في أقرب وقت': 'We reply as soon as we can',
+  'ابدأ الكلام': 'Start the conversation',
+  'اسأل عن الاشتراك أو أي حاجة في احتواء.': 'Ask about subscriptions or anything else.',
+  'اكتب رسالتك...': 'Type your message...',
+  'الإشعارات هتتضاف في التحديث الجاي.': 'Notifications are coming in a future update.',
+  'أهلًا بيك في احتواء': 'Welcome to Ehtewa',
+  'جديد النهاردة جاهز... ابدأ من هنا': 'Today\'s new content is ready — start here',
+  'الجديد': 'New',
+  'مفيش فيديوهات لسه': 'No videos yet',
+  'أول ما محتوى ينزل هيظهر هنا.': 'New content will show up here.',
+  'الأكثر مشاهدة': 'Most watched',
+  'ابدأ': 'Start',
+  'محتوى للمشتركين': 'Subscribers only',
+  'مقفول': 'Locked',
+  'جديد': 'New',
+  'مشتركين دلوقتي': 'Subscribers',
+};
 
 const Map<String, Map<String, String>> _table = {
   'app_name': {'ar': 'احتواء', 'en': 'Ehtewa'},

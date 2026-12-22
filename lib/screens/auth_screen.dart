@@ -1,3 +1,4 @@
+import '../l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -29,11 +30,11 @@ class _AuthScreenState extends State<AuthScreen> {
     final email = _email.text.trim();
     final pass = _password.text;
     if (!email.contains('@') || email.length < 5) {
-      setState(() => _error = 'اكتب إيميل صح.');
+      setState(() => _error = tr('اكتب إيميل صح.'));
       return;
     }
     if (pass.length < 6) {
-      setState(() => _error = 'الباسورد ٦ حروف على الأقل.');
+      setState(() => _error = tr('الباسورد ٦ حروف على الأقل.'));
       return;
     }
     setState(() {
@@ -56,14 +57,14 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _reset() async {
     final email = _email.text.trim();
     if (!email.contains('@')) {
-      setState(() => _error = 'اكتب إيميلك الأول عشان نبعت رابط تغيير الباسورد.');
+      setState(() => _error = tr('اكتب إيميلك الأول عشان نبعت رابط تغيير الباسورد.'));
       return;
     }
     try {
       await AuthService.sendReset(email);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('بعتنالك رابط تغيير الباسورد على الإيميل.')),
+        SnackBar(content: Text(tr('بعتنالك رابط تغيير الباسورد على الإيميل.'))),
       );
     } catch (e) {
       setState(() => _error = AuthService.errorText(e));
@@ -75,56 +76,56 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 40, 22, 28),
+          padding: EdgeInsets.fromLTRB(22, 40, 22, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: HeartPlayLogo(size: 96)),
-              const SizedBox(height: 18),
-              const Center(
-                child: Text('احتواء', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+              Center(child: HeartPlayLogo(size: 96)),
+              SizedBox(height: 18),
+              Center(
+                child: Text(tr('احتواء'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
               ),
-              const SizedBox(height: 6),
-              const Center(
+              SizedBox(height: 6),
+              Center(
                 child: Text(
-                  'فيديوهات رقص، جيم، وصور — محتوى مجاني ومحتوى للمشتركين',
+                  tr('فيديوهات رقص، جيم، وصور — محتوى مجاني ومحتوى للمشتركين'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.6),
                 ),
               ),
-              const SizedBox(height: 30),
+              SizedBox(height: 30),
               AppField(
-                label: 'الإيميل',
+                label: tr('الإيميل'),
                 controller: _email,
                 hint: 'example@gmail.com',
                 keyboardType: TextInputType.emailAddress,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               AppField(
-                label: 'الباسورد',
+                label: tr('الباسورد'),
                 controller: _password,
-                hint: '٦ حروف على الأقل',
+                hint: tr('٦ حروف على الأقل'),
                 obscure: true,
               ),
               if (_error != null) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: C.orange.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: C.orange.withValues(alpha: 0.4)),
                   ),
-                  child: Text(_error!, style: const TextStyle(color: C.orange, fontSize: 12.5, height: 1.5)),
+                  child: Text(_error!, style: TextStyle(color: C.orange, fontSize: 12.5, height: 1.5)),
                 ),
               ],
-              const SizedBox(height: 22),
+              SizedBox(height: 22),
               PrimaryButton(
-                label: _signUp ? 'إنشاء الحساب' : 'دخول',
+                label: _signUp ? tr('إنشاء الحساب') : tr('دخول'),
                 loading: _loading,
                 onPressed: _submit,
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Center(
                 child: TextButton(
                   onPressed: _loading
@@ -134,8 +135,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             _error = null;
                           }),
                   child: Text(
-                    _signUp ? 'عندك حساب؟ ادخل' : 'معندكش حساب؟ اعمل حساب جديد',
-                    style: const TextStyle(color: C.orange, fontSize: 13, fontWeight: FontWeight.w600),
+                    _signUp ? tr('عندك حساب؟ ادخل') : tr('معندكش حساب؟ اعمل حساب جديد'),
+                    style: TextStyle(color: C.orange, fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -143,13 +144,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 Center(
                   child: TextButton(
                     onPressed: _loading ? null : _reset,
-                    child: const Text('نسيت الباسورد؟', style: TextStyle(color: C.muted, fontSize: 12)),
+                    child: Text(tr('نسيت الباسورد؟'), style: TextStyle(color: C.muted, fontSize: 12)),
                   ),
                 ),
-              const SizedBox(height: 10),
-              const Center(
+              SizedBox(height: 10),
+              Center(
                 child: Text(
-                  'بإنشاء حساب أنت موافق على إن المحتوى للمشتركين محمي ومينفعش يتنشر.',
+                  tr('بإنشاء حساب أنت موافق على إن المحتوى للمشتركين محمي ومينفعش يتنشر.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: C.muted, fontSize: 10.5, height: 1.6),
                 ),

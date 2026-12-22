@@ -1,3 +1,4 @@
+import '../l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
@@ -17,14 +18,14 @@ class VideosScreen extends StatefulWidget {
 class _VideosScreenState extends State<VideosScreen> {
   int _filter = 0;
 
-  static const _labels = ['الكل', 'مجاني', 'مشتركين', 'الأحدث'];
+  List<String> get _labels => [tr('الكل'), tr('مجاني'), tr('مشتركين'), tr('الأحدث')];
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<VideoItem>>(
       stream: ContentService.videos(),
       builder: (BuildContext context, AsyncSnapshot<List<VideoItem>> snap) {
-        final all = snap.data ?? const <VideoItem>[];
+        final all = snap.data ?? <VideoItem>[];
         var list = <VideoItem>[...all];
         if (_filter == 1) list = list.where((VideoItem v) => v.isFree).toList();
         if (_filter == 2) list = list.where((VideoItem v) => !v.isFree).toList();
@@ -33,13 +34,13 @@ class _VideosScreenState extends State<VideosScreen> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 6),
               child: Row(
                 children: [
                   GestureDetector(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('البحث هيتضاف في التحديث الجاي.')),
+                        SnackBar(content: Text(tr('البحث هيتضاف في التحديث الجاي.'))),
                       );
                     },
                     child: Container(
@@ -50,11 +51,11 @@ class _VideosScreenState extends State<VideosScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: C.line),
                       ),
-                      child: const Icon(Icons.search_rounded, color: C.text, size: 20),
+                      child: Icon(Icons.search_rounded, color: C.text, size: 20),
                     ),
                   ),
-                  const Spacer(),
-                  const Text('الفيديوهات', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                  Spacer(),
+                  Text(tr('الفيديوهات'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -62,9 +63,9 @@ class _VideosScreenState extends State<VideosScreen> {
               height: 40,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _labels.length,
-                separatorBuilder: (BuildContext c, int i) => const SizedBox(width: 8),
+                separatorBuilder: (BuildContext c, int i) => SizedBox(width: 8),
                 itemBuilder: (BuildContext context, int i) => Pill(
                   label: _labels[i],
                   selected: _filter == i,
@@ -72,14 +73,14 @@ class _VideosScreenState extends State<VideosScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Expanded(
               child: snap.connectionState == ConnectionState.waiting
-                  ? const Center(child: CircularProgressIndicator(color: C.orange))
+                  ? Center(child: CircularProgressIndicator(color: C.orange))
                   : list.isEmpty
-                      ? const EmptyState(title: 'مفيش فيديوهات هنا', subtitle: 'جرّب فلتر تاني أو استنى محتوى جديد.')
+                      ? EmptyState(title: tr('مفيش فيديوهات هنا'), subtitle: tr('جرّب فلتر تاني أو استنى محتوى جديد.'))
                       : ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 20),
+                          padding: EdgeInsets.only(bottom: 20),
                           itemCount: list.length,
                           itemBuilder: (BuildContext context, int i) {
                             final v = list[i];
