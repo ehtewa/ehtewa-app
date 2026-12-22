@@ -79,6 +79,24 @@ class StorageService {
     if (res.statusCode >= 300) throw Exception('notify ${res.statusCode}: ${res.body}');
   }
 
+  static const String adminStorageFunction = '$supabaseUrl/functions/v1/admin-storage';
+
+  /// حذف ملف من التخزين (أدمن بس).
+  static Future<void> deleteObject({required String bucket, required String path}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final idToken = await user.getIdToken(true);
+    try {
+      await http
+          .post(
+            Uri.parse(adminStorageFunction),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'idToken': idToken, 'bucket': bucket, 'path': path}),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {}
+  }
+
   /// تفعيل كود دعوة — بيتنفّذ على السيرفر عشان محدش يقدر يزوّد اشتراكه بنفسه.
   static Future<int> redeemInvite(String code) async {
     final user = FirebaseAuth.instance.currentUser;

@@ -1,9 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../l10n.dart';
 import '../models.dart';
+import '../services/storage_service.dart';
+import '../services/upload_service.dart';
 import '../services/admin_service.dart';
+import '../services/invite_service.dart';
 import '../services/chat_service.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
@@ -17,7 +25,7 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 4, vsync: this);
+  late final TabController _tab = TabController(length: 5, vsync: this);
 
   @override
   void dispose() {
@@ -31,18 +39,19 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       appBar: AppBar(
         backgroundColor: C.bg,
         elevation: 0,
-        title: const Text('لوحة الأدمن', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(L.of(context).t('admin_panel'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         bottom: TabBar(
           controller: _tab,
           isScrollable: true,
           labelColor: C.orange,
           unselectedLabelColor: C.muted,
           indicatorColor: C.orange,
-          tabs: const [
-            Tab(text: 'فيديوهات'),
-            Tab(text: 'المدفوعات'),
-            Tab(text: 'الرسائل'),
-            Tab(text: 'إعدادات'),
+          tabs: [
+            Tab(text: L.of(context).t('admin_videos')),
+            Tab(text: L.of(context).t('admin_payments')),
+            Tab(text: L.of(context).t('admin_messages')),
+            Tab(text: L.of(context).t('admin_invites')),
+            Tab(text: L.of(context).t('admin_settings')),
           ],
         ),
       ),
@@ -52,6 +61,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           _VideosTab(),
           _PaymentsTab(),
           _MessagesTab(),
+          _InvitesTab(),
           _SettingsTab(),
         ],
       ),
@@ -67,94 +77,148 @@ class _VideosTab extends StatefulWidget {
 }
 
 class _VideosTabState extends State<_VideosTab> {
-  final _title = TextEditingController();
-  final _desc = TextEditingController();
-  final _url = TextEditingController();
-  final _thumb = TextEditingController();
-  final _minutes = TextEditingController(text: '0');
-  final _seconds = TextEditingController(text: '30');
+  final TextEditingController _title = TextEditingController();
+  final TextEditingController _desc = TextEditingController();
   bool _free = false;
   String _category = 'dance';
-  bool _saving = false;
+  XFile? _picked;
+  bool _uploading = false;
+  String _stage = '';
   String? _error;
 
   @override
   void dispose() {
     _title.dispose();
     _desc.dispose();
-    _url.dispose();
-    _thumb.dispose();
-    _minutes.dispose();
-    _seconds.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (_title.text.trim().isEmpty || _url.text.trim().isEmpty) {
-      setState(() => _error = 'العنوان ولينك الفيديو مطلوبين.');
+  Future<void> _pick() async {
+    final XFile? file = await ImagePicker().pickVideo(source: ImageSource.gallery);
+    if (file == null) return;
+    setState(() {
+      _picked = file;
+      _error = null;
+    });
+  }
+
+  String _stageLabel(String stage) {
+    switch (stage) {
+      case 'compress':
+        return 'بيضغط الفيديو على ٧٢٠...';
+      case 'thumb':
+        return 'بياخد الصورة المصغرة...';
+      case 'upload_video':
+        return 'بيرفع الفيديو... (ممكن ياخد دقايق)';
+      case 'upload_thumb':
+        return 'بيرفع الصورة...';
+      case 'save':
+        return 'بيحفظ بيانات الفيديو...';
+      case 'notify':
+        return 'بيبعت الإشعار...';
+      default:
+        return 'بيخلص...';
+    }
+  }
+
+  Future<void> _upload() async {
+    if (_picked == null) {
+      setState(() => _error = 'اختار فيديو من الموبايل الأول.');
+      return;
+    }
+    if (_title.text.trim().isEmpty) {
+      setState(() => _error = 'اكتب عنوان للفيديو.');
       return;
     }
     setState(() {
-      _saving = true;
+      _uploading = true;
       _error = null;
+      _stage = 'compress';
     });
     try {
-      final mins = int.tryParse(_minutes.text.trim()) ?? 0;
-      final secs = int.tryParse(_seconds.text.trim()) ?? 0;
-      await AdminService.addVideo(
-        title: _title.text.trim(),
-        description: _desc.text.trim(),
-        url: _url.text.trim(),
-        thumb: _thumb.text.trim(),
-        durationSec: mins * 60 + secs,
+      await UploadService.uploadVideo(
+        video: File(_picked!.path),
+        title: _title.text,
+        description: _desc.text,
         isFree: _free,
         category: _category,
+        adminEmail: FirebaseAuth.instance.currentUser?.email ?? '',
+        onStage: (String s) {
+          if (mounted) setState(() => _stage = s);
+        },
       );
+      if (!mounted) return;
       _title.clear();
       _desc.clear();
-      _url.clear();
-      _thumb.clear();
-      if (!mounted) return;
+      setState(() => _picked = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الفيديو اتضاف.')),
+        SnackBar(content: Text(L.of(context).t('upload_done'))),
       );
     } catch (e) {
-      setState(() => _error = 'الفيديو متضافش: $e');
+      if (mounted) setState(() => _error = '${L.of(context).t('upload_failed')} ($e)');
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final L t = L.of(context);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        AppField(label: 'العنوان', controller: _title, hint: 'مثال: رقصة النور — الجزء الأول'),
-        const SizedBox(height: 12),
-        AppField(label: 'الوصف', controller: _desc, hint: 'وصف قصير', maxLines: 3),
-        const SizedBox(height: 12),
-        AppField(label: 'لينك الفيديو (mp4)', controller: _url, hint: 'https://.../video.mp4'),
-        const SizedBox(height: 12),
-        AppField(label: 'لينك الصورة المصغرة', controller: _thumb, hint: 'https://.../thumb.jpg'),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: AppField(label: 'دقايق', controller: _minutes, keyboardType: TextInputType.number)),
-            const SizedBox(width: 10),
-            Expanded(child: AppField(label: 'ثواني', controller: _seconds, keyboardType: TextInputType.number)),
-          ],
+        GestureDetector(
+          onTap: _uploading ? null : _pick,
+          child: Container(
+            height: 110,
+            decoration: BoxDecoration(
+              color: C.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _picked == null ? C.line : C.orange.withValues(alpha: 0.6)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  _picked == null ? Icons.video_library_rounded : Icons.check_circle_rounded,
+                  color: _picked == null ? C.muted : C.orange,
+                  size: 28,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _picked == null ? t.t('pick_video') : _picked!.path.split('/').last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: _picked == null ? C.muted : C.text),
+                ),
+                if (_picked != null) ...[
+                  const SizedBox(height: 4),
+                  Text(t.t('compress_note'), style: const TextStyle(fontSize: 10.5, color: C.muted)),
+                ],
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 12),
+        AppField(label: t.t('video_title'), controller: _title, hint: 'مثال: رقصة النور — الجزء الأول'),
+        const SizedBox(height: 12),
+        AppField(label: t.t('video_desc'), controller: _desc, hint: 'وصف قصير', maxLines: 3),
+        const SizedBox(height: 12),
         Row(
           children: [
-            const Text('النوع', style: TextStyle(fontSize: 13, color: C.muted)),
-            const SizedBox(width: 12),
-            Pill(label: 'رقص', selected: _category == 'dance', onTap: () => setState(() => _category = 'dance')),
+            Pill(
+              label: t.t('type_dance'),
+              selected: _category == 'dance',
+              onTap: () => setState(() => _category = 'dance'),
+            ),
             const SizedBox(width: 8),
-            Pill(label: 'چيم', selected: _category == 'gym', onTap: () => setState(() => _category = 'gym')),
+            Pill(
+              label: t.t('type_gym'),
+              selected: _category == 'gym',
+              onTap: () => setState(() => _category = 'gym'),
+            ),
             const Spacer(),
-            const Text('مجاني', style: TextStyle(fontSize: 13, color: C.muted)),
+            Text(t.t('free_switch'), style: const TextStyle(fontSize: 13, color: C.muted)),
             Switch(
               value: _free,
               activeThumbColor: C.orange,
@@ -167,15 +231,35 @@ class _VideosTabState extends State<_VideosTab> {
           Text(_error!, style: const TextStyle(color: C.orange, fontSize: 12)),
         ],
         const SizedBox(height: 14),
-        PrimaryButton(label: 'إضافة الفيديو', loading: _saving, onPressed: _save),
+        if (_uploading) ...[
+          Row(
+            children: [
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(color: C.orange, strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(_stageLabel(_stage), style: const TextStyle(fontSize: 12, color: C.muted)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        PrimaryButton(
+          label: _uploading ? t.t('uploading') : t.t('upload'),
+          loading: _uploading,
+          onPressed: _uploading ? null : _upload,
+        ),
         const SizedBox(height: 24),
-        const SectionHeader(title: 'الفيديوهات الحالية'),
+        SectionHeader(title: t.t('existing_videos')),
         StreamBuilder<List<VideoItem>>(
           stream: ContentService.videos(),
           builder: (BuildContext context, AsyncSnapshot<List<VideoItem>> snap) {
             final list = snap.data ?? const <VideoItem>[];
             if (list.isEmpty) {
-              return const EmptyState(title: 'مفيش فيديوهات', subtitle: 'ضيف أول فيديو من الفورم فوق.');
+              return const EmptyState(title: 'مفيش فيديوهات', subtitle: 'ضيف أول فيديو من فوق.');
             }
             return Column(
               children: [
@@ -192,12 +276,15 @@ class _VideosTabState extends State<_VideosTab> {
                     ),
                     title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                     subtitle: Text(
-                      '${v.isFree ? 'مجاني' : 'مشتركين'} · ${v.category == 'gym' ? 'چيم' : 'رقص'}',
+                      '${v.isFree ? t.t('free') : t.t('subscribers')} · ${v.category == 'gym' ? t.t('type_gym') : t.t('type_dance')}',
                       style: const TextStyle(fontSize: 11, color: C.muted),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, color: C.muted, size: 20),
                       onPressed: () async {
+                        if (v.storagePath.isNotEmpty) {
+                          await StorageService.deleteObject(bucket: 'videos', path: v.storagePath);
+                        }
                         await AdminService.deleteVideo(v.id);
                       },
                     ),
@@ -589,6 +676,123 @@ class _SettingsTabState extends State<_SettingsTab> {
         const Text(
           'ملاحظة: الفيديوهات بتتضاف بلينك مباشر (mp4) لحد ما نركب رفع الملفات.',
           style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7),
+        ),
+      ],
+    );
+  }
+}
+
+
+class _InvitesTab extends StatefulWidget {
+  const _InvitesTab();
+
+  @override
+  State<_InvitesTab> createState() => _InvitesTabState();
+}
+
+class _InvitesTabState extends State<_InvitesTab> {
+  final TextEditingController _days = TextEditingController(text: '7');
+  bool _creating = false;
+  String? _created;
+
+  @override
+  void dispose() {
+    _days.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final int days = int.tryParse(_days.text.trim()) ?? 7;
+    setState(() => _creating = true);
+    try {
+      final String code = await InviteService.create(days, kAdminEmail);
+      if (mounted) setState(() => _created = code);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: AppField(
+                label: t.t('invite_days'),
+                controller: _days,
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 140,
+              child: PrimaryButton(label: t.t('create_invite'), loading: _creating, onPressed: _create),
+            ),
+          ],
+        ),
+        if (_created != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: C.card,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: C.orange.withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              children: [
+                Text(_created!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 3, color: C.orange)),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.copy_rounded, size: 18, color: C.muted),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _created!));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.t('copied'))));
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        StreamBuilder<List<InviteCode>>(
+          stream: InviteService.all(),
+          builder: (BuildContext context, AsyncSnapshot<List<InviteCode>> snap) {
+            final list = snap.data ?? const <InviteCode>[];
+            if (list.isEmpty) {
+              return EmptyState(title: t.t('no_invites'), subtitle: t.t('invite_code'));
+            }
+            return Column(
+              children: [
+                for (final InviteCode c in list)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(c.code, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                    subtitle: Text(
+                      '${c.days} ${t.t('days')} · ${c.used ? c.usedBy : t.t('free')}',
+                      style: const TextStyle(fontSize: 11, color: C.muted),
+                    ),
+                    trailing: c.used
+                        ? const Icon(Icons.check_circle_rounded, color: C.muted, size: 18)
+                        : IconButton(
+                            icon: const Icon(Icons.copy_rounded, size: 18, color: C.muted),
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: c.code));
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.t('copied'))));
+                            },
+                          ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );

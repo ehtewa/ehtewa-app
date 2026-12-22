@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
+import '../services/invite_service.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'admin_screen.dart';
+import 'downloads_screen.dart';
+import 'favorites_screen.dart';
 import 'subscribe_screen.dart';
 import 'video_detail_screen.dart';
 
@@ -34,6 +38,8 @@ class HomeScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (BuildContext ctx) {
+        final L t = L.of(ctx);
+        final bool isAr = LangScope.codeOf(ctx) == 'ar';
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
@@ -53,23 +59,72 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   user.isSubscriber
-                      ? 'اشتراكك شغال — باقي ${user.daysLeft} يوم'
-                      : 'مشتركش لسه — المحتوى المقفول محتاج اشتراك',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: user.isSubscriber ? C.orange : C.muted,
-                  ),
+                      ? '${t.t('active_until')} ${user.daysLeft} ${t.t('days')}'
+                      : t.t('not_subscribed'),
+                  style: TextStyle(fontSize: 12.5, color: user.isSubscriber ? C.orange : C.muted),
                 ),
                 const SizedBox(height: 18),
                 if (!user.isSubscriber)
-                  PrimaryButton(label: 'اشترك في احتواء', onPressed: () {
+                  PrimaryButton(
+                    label: t.t('subscribe_cta'),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _openSubscribe(context);
+                    },
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(t.t('language'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
+                    const Spacer(),
+                    Pill(
+                      label: t.t('arabic'),
+                      selected: isAr,
+                      onTap: () => LangScope.controllerOf(ctx)?.set('ar'),
+                    ),
+                    const SizedBox(width: 8),
+                    Pill(
+                      label: t.t('english'),
+                      selected: !isAr,
+                      onTap: () => LangScope.controllerOf(ctx)?.set('en'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                GhostButton(
+                  label: t.t('favorites'),
+                  icon: Icons.bookmark_border_rounded,
+                  onPressed: () {
                     Navigator.of(ctx).pop();
-                    _openSubscribe(context);
-                  }),
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => FavoritesScreen(user: user)),
+                    );
+                  },
+                ),
                 const SizedBox(height: 10),
-                if (user.isAdmin)
+                GhostButton(
+                  label: t.t('download'),
+                  icon: Icons.download_rounded,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => DownloadsScreen(user: user)),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                GhostButton(
+                  label: t.t('invite_code'),
+                  icon: Icons.confirmation_number_outlined,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _redeemInvite(context);
+                  },
+                ),
+                if (user.isAdmin) ...[
+                  const SizedBox(height: 10),
                   GhostButton(
-                    label: 'لوحة الأدمن',
+                    label: t.t('admin_panel'),
                     icon: Icons.admin_panel_settings_outlined,
                     onPressed: () {
                       Navigator.of(ctx).pop();
@@ -78,9 +133,10 @@ class HomeScreen extends StatelessWidget {
                       );
                     },
                   ),
+                ],
                 const SizedBox(height: 10),
                 GhostButton(
-                  label: 'تسجيل خروج',
+                  label: t.t('sign_out'),
                   icon: Icons.logout_rounded,
                   onPressed: () async {
                     Navigator.of(ctx).pop();
@@ -93,6 +149,44 @@ class HomeScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _redeemInvite(BuildContext context) async {
+    final L t = L.of(context);
+    final TextEditingController ctrl = TextEditingController();
+    final String? code = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text(t.t('invite_code'), style: const TextStyle(fontSize: 16)),
+        content: TextField(
+          controller: ctrl,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(fontSize: 16, letterSpacing: 2),
+          decoration: const InputDecoration(hintText: 'ABC123'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t.t('cancel'))),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: Text(t.t('redeem')),
+          ),
+        ],
+      ),
+    );
+    if (code == null || code.isEmpty) return;
+    try {
+      final int days = await InviteService.redeem(code);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${t.t('invite_ok')} ($days)')),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.t('invite_bad'))),
+      );
+    }
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
@@ -48,15 +49,16 @@ class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.index, required this.onTap});
 
   static const _items = <List<Object>>[
-    [Icons.home_rounded, 'الرئيسية'],
-    [Icons.play_circle_outline_rounded, 'فيديوهات'],
-    [Icons.photo_library_outlined, 'صور'],
-    [Icons.fitness_center_rounded, 'چيم'],
-    [Icons.chat_bubble_outline_rounded, 'شات'],
+    [Icons.home_rounded, 'home'],
+    [Icons.play_circle_outline_rounded, 'videos'],
+    [Icons.photo_library_outlined, 'photos'],
+    [Icons.fitness_center_rounded, 'gym'],
+    [Icons.chat_bubble_outline_rounded, 'chat'],
   ];
 
   @override
   Widget build(BuildContext context) {
+    final L t = L.of(context);
     return Container(
       decoration: const BoxDecoration(
         color: C.bg,
@@ -85,7 +87,7 @@ class _BottomBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        _items[i][1] as String,
+                        t.t(_items[i][1] as String),
                         style: TextStyle(
                           color: selected ? C.orange : C.muted,
                           fontSize: 10.5,

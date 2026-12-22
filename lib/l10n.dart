@@ -48,6 +48,11 @@ class LangScope extends InheritedNotifier<LangController> {
   const LangScope({super.key, required LangController controller, required super.child})
       : super(notifier: controller);
 
+  static LangController? controllerOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<LangScope>();
+    return scope?.notifier;
+  }
+
   static String codeOf(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<LangScope>();
     return scope?.notifier?.code ?? 'ar';

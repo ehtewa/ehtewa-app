@@ -1,8 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 
+import '../l10n.dart';
 import '../models.dart';
+import '../services/comment_service.dart';
 import '../services/content_service.dart';
+import '../services/storage_service.dart';
+import '../services/user_data_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
@@ -21,7 +28,12 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   String? _error;
   bool _loading = true;
   bool _liked = false;
-  bool _started = false;
+  bool _favorite = false;
+  bool _downloading = false;
+  bool _downloaded = false;
+  int _resumeMs = 0;
+  final TextEditingController _commentCtrl = TextEditingController();
+  bool _sending = false;
 
   bool get _locked => !widget.video.isFree && !widget.user.isSubscriber && !widget.user.isAdmin;
 
@@ -36,23 +48,43 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     ContentService.liked(widget.video.id, widget.user.uid).listen((bool liked) {
       if (mounted) setState(() => _liked = liked);
     });
+    UserDataService.isFavorite(widget.user.uid, widget.video.id).listen((bool fav) {
+      if (mounted) setState(() => _favorite = fav);
+    });
+    UserDataService.isDownloaded(widget.video.id).then((bool v) {
+      if (mounted) setState(() => _downloaded = v);
+    });
   }
 
   Future<void> _load() async {
     try {
-      final url = await ContentService.videoUrl(widget.video.id);
-      if (url == null) {
+      final local = await UserDataService.downloadedFile(widget.video.id);
+      final bool isLocal = await local.exists();
+      _resumeMs = await UserDataService.progress(widget.user.uid, widget.video.id);
+
+      String? source;
+      if (isLocal) {
+        source = local.path;
+      } else if (widget.video.storagePath.isNotEmpty) {
+        source = await StorageService.signedVideoUrl(widget.video.storagePath);
+      } else {
+        source = await ContentService.videoUrl(widget.video.id);
+      }
+      if (source == null) {
         setState(() {
-          _error = 'الفيديو مش متاح دلوقتي.';
+          _error = 'video_missing';
           _loading = false;
         });
         return;
       }
-      final c = VideoPlayerController.networkUrl(Uri.parse(url));
+      final VideoPlayerController c = isLocal
+          ? VideoPlayerController.file(File(source))
+          : VideoPlayerController.networkUrl(Uri.parse(source));
       await c.initialize();
-      c.addListener(() {
-        if (mounted) setState(() {});
-      });
+      if (_resumeMs > 3000) {
+        await c.seekTo(Duration(milliseconds: _resumeMs));
+      }
+      c.addListener(_onTick);
       if (!mounted) {
         await c.dispose();
         return;
@@ -61,172 +93,146 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         _controller = c;
         _loading = false;
       });
-      if (!_started) {
-        _started = true;
-        ContentService.bumpViews(widget.video.id);
-      }
+      await c.play();
+      ContentService.bumpViews(widget.video.id);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'مش قادر يشغّل الفيديو. اتأكد من النت.';
+        _error = e.toString().contains('subscription_required') ? 'subscribers_only' : 'video_error';
         _loading = false;
       });
     }
   }
 
+  DateTime _lastSave = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _onTick() {
+    if (!mounted) return;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    setState(() {});
+    final now = DateTime.now();
+    if (now.difference(_lastSave).inSeconds >= 5) {
+      _lastSave = now;
+      UserDataService.saveProgress(
+        widget.user.uid,
+        widget.video.id,
+        c.value.position.inMilliseconds,
+        c.value.duration.inMilliseconds,
+      );
+    }
+  }
+
   @override
   void dispose() {
-    _controller?.dispose();
+    final c = _controller;
+    if (c != null) {
+      UserDataService.saveProgress(
+        widget.user.uid,
+        widget.video.id,
+        c.value.position.inMilliseconds,
+        c.value.duration.inMilliseconds,
+      );
+      c.removeListener(_onTick);
+      c.dispose();
+    }
+    _commentCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _toggleLike() async {
-    final next = !_liked;
-    setState(() => _liked = next);
+  Future<void> _download() async {
+    setState(() => _downloading = true);
     try {
-      await ContentService.setLike(widget.video.id, widget.user.uid, next);
+      String? url;
+      if (widget.video.storagePath.isNotEmpty) {
+        url = await StorageService.signedVideoUrl(widget.video.storagePath);
+      } else {
+        url = await ContentService.videoUrl(widget.video.id);
+      }
+      if (url == null) throw Exception('no_url');
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 5));
+      if (res.statusCode >= 300) throw Exception('download ${res.statusCode}');
+      final file = await UserDataService.downloadedFile(widget.video.id);
+      await file.writeAsBytes(res.bodyBytes);
+      await UserDataService.saveDownloadMeta(
+        widget.user.uid,
+        widget.video.id,
+        title: widget.video.title,
+        thumb: widget.video.thumb,
+        durationSec: widget.video.durationSec,
+      );
+      if (!mounted) return;
+      setState(() {
+        _downloaded = true;
+        _downloading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('downloaded'))));
     } catch (_) {
-      if (mounted) setState(() => _liked = !next);
+      if (!mounted) return;
+      setState(() => _downloading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('video_error'))));
     }
   }
 
-  void _goSubscribe() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => SubscribeScreen(user: widget.user)),
-    );
+  Future<void> _removeDownload() async {
+    await UserDataService.deleteDownload(widget.user.uid, widget.video.id);
+    if (!mounted) return;
+    setState(() => _downloaded = false);
   }
 
-  Widget _player() {
-    if (_locked) {
-      return Container(
-        color: C.card,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AppThumb(url: widget.video.thumb, seed: widget.video.id.hashCode),
-            Container(color: Colors.black.withValues(alpha: 0.55)),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: C.card2,
-                      border: Border.all(color: C.orange.withValues(alpha: 0.7)),
-                    ),
-                    child: const Icon(Icons.lock_outline, color: C.orange, size: 28),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text('محتوى للمشتركين', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: 200,
-                    child: PrimaryButton(label: 'افتح بالاشتراك', onPressed: _goSubscribe),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
+  Future<void> _sendComment() async {
+    final text = _commentCtrl.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await CommentService.add(widget.video.id, widget.user.uid, widget.user.email, text);
+      _commentCtrl.clear();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('server_error'))));
+      }
     }
-    if (_loading) {
-      return const ColoredBox(
-        color: Colors.black,
-        child: Center(child: CircularProgressIndicator(color: C.orange)),
-      );
-    }
-    if (_error != null || _controller == null) {
-      return ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: Text(_error ?? 'حصلت مشكلة', style: const TextStyle(color: C.muted)),
-        ),
-      );
-    }
-    final c = _controller!;
-    final pos = c.value.position;
-    final dur = c.value.duration;
-    return ColoredBox(
-      color: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
+    if (mounted) setState(() => _sending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L.of(context);
+    final v = widget.video;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: C.bg,
+        elevation: 0,
+        title: Text(v.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Center(
-            child: AspectRatio(
-              aspectRatio: c.value.aspectRatio == 0 ? 16 / 9 : c.value.aspectRatio,
-              child: VideoPlayer(c),
-            ),
-          ),
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  if (c.value.isPlaying) {
-                    c.pause();
-                  } else {
-                    c.play();
-                  }
-                });
-              },
-              child: Center(
-                child: c.value.isPlaying
-                    ? const SizedBox.shrink()
-                    : Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: C.orange,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: C.orange.withValues(alpha: 0.5), blurRadius: 26),
-                          ],
-                        ),
-                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 38),
-                      ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              color: Colors.black.withValues(alpha: 0.45),
-              child: Row(
-                children: [
-                  Text(
-                    _fmt(pos),
-                    style: const TextStyle(fontSize: 11, color: Colors.white),
-                  ),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderThemeData(
-                        trackHeight: 3,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
-                        activeTrackColor: C.orange,
-                        inactiveTrackColor: Colors.white24,
-                        thumbColor: C.orange,
-                      ),
-                      child: Slider(
-                        value: dur.inMilliseconds == 0
-                            ? 0
-                            : pos.inMilliseconds.clamp(0, dur.inMilliseconds).toDouble(),
-                        max: dur.inMilliseconds.toDouble() == 0 ? 1 : dur.inMilliseconds.toDouble(),
-                        onChanged: (double v) {
-                          c.seekTo(Duration(milliseconds: v.toInt()));
-                        },
-                      ),
-                    ),
-                  ),
-                  Text(_fmt(dur), style: const TextStyle(fontSize: 11, color: Colors.white)),
+          _player(t),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(v.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(
+                  '${compactNumber(v.views)} ${t.t('views')} • ${timeAgo(v.createdAt)}',
+                  style: const TextStyle(fontSize: 11.5, color: C.muted),
+                ),
+                if (v.description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(v.description, style: const TextStyle(fontSize: 13, height: 1.7, color: C.text)),
                 ],
-              ),
+                const SizedBox(height: 12),
+                _actions(t),
+                const Divider(height: 28, color: C.line),
+                Text(t.t('comments'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                _commentInput(t),
+                const SizedBox(height: 10),
+                _commentList(t),
+              ],
             ),
           ),
         ],
@@ -234,184 +240,303 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     );
   }
 
-  String _fmt(Duration d) {
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    return '$m:${s.toString().padLeft(2, '0')}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = widget.video;
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.zero,
+  Widget _player(L t) {
+    if (_locked) {
+      return Container(
+        height: 220,
+        color: C.card,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              children: [
-                AspectRatio(aspectRatio: 16 / 10, child: _player()),
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                    ),
-                  ),
+            const LockBox(),
+            const SizedBox(height: 10),
+            Text(t.t('subscribers_only'), style: const TextStyle(fontSize: 13, color: C.muted)),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: 200,
+              child: PrimaryButton(
+                label: t.t('open_with_sub'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => SubscribeScreen(user: widget.user)),
                 ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          v.title,
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.4),
-                        ),
-                      ),
-                      if (v.isNew) ...[
-                        const SizedBox(width: 8),
-                        const Badge3D(label: 'جديد'),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${compactNumber(v.views)} مشاهدة · ${timeAgo(v.createdAt)}',
-                    style: const TextStyle(fontSize: 12, color: C.muted),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      _action(
-                        icon: _liked ? Icons.favorite : Icons.favorite_border,
-                        label: compactNumber(v.likes + (_liked ? 0 : 0)),
-                        color: _liked ? C.orange : C.text,
-                        onTap: _toggleLike,
-                      ),
-                      const SizedBox(width: 8),
-                      _action(
-                        icon: Icons.bookmark_border_rounded,
-                        label: 'حفظ',
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('الحفظ هيتضاف في التحديث الجاي.')),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _action(
-                        icon: Icons.share_outlined,
-                        label: 'مشاركة',
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('المشاركة هتتضاف في التحديث الجاي.')),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _action(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        label: 'تعليقات',
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('التعليقات هتتضاف في التحديث الجاي.')),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  if (v.description.isNotEmpty) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: C.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: C.line),
-                      ),
-                      child: Text(
-                        v.description,
-                        style: const TextStyle(fontSize: 13, height: 1.7, color: C.text),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
-                  if (_locked)
-                    PrimaryButton(label: 'اشترك عشان تشوف الفيديو كامل', onPressed: _goSubscribe)
-                  else
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: C.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: C.line),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.verified_rounded, color: C.orange, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              widget.user.isSubscriber
-                                  ? 'اشتراكك شغال — باقي ${widget.user.daysLeft} يوم'
-                                  : 'وصلت للفيديو كـ أدمن',
-                              style: const TextStyle(fontSize: 12.5, color: C.muted),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 26),
-                ],
               ),
             ),
           ],
         ),
+      );
+    }
+    if (_loading) {
+      return const SizedBox(
+        height: 220,
+        child: Center(child: CircularProgressIndicator(color: C.orange)),
+      );
+    }
+    if (_error != null) {
+      return Container(
+        height: 220,
+        color: C.card,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(t.t(_error!), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+                const SizedBox(height: 10),
+                GhostButton(
+                  label: t.t('retry'),
+                  onPressed: () {
+                    setState(() {
+                      _error = null;
+                      _loading = true;
+                    });
+                    _load();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final c = _controller;
+    if (c == null) return const SizedBox(height: 220);
+    return AspectRatio(
+      aspectRatio: c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          VideoPlayer(c),
+          GestureDetector(
+            onTap: () {
+              if (c.value.isPlaying) {
+                c.pause();
+              } else {
+                c.play();
+              }
+            },
+            child: AnimatedOpacity(
+              opacity: c.value.isPlaying ? 0 : 1,
+              duration: const Duration(milliseconds: 150),
+              child: Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), shape: BoxShape.circle),
+                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 38),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: VideoProgressIndicator(c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: C.orange)),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _action({
+  Widget _actions(L t) {
+    final bool canDownload = widget.user.isSubscriber || widget.video.isFree || widget.user.isAdmin;
+    return Row(
+      children: [
+        _actionChip(
+          icon: _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          label: compactNumber(widget.video.likes + (_liked ? 1 : 0)),
+          active: _liked,
+          onTap: () async {
+            final next = !_liked;
+            setState(() => _liked = next);
+            try {
+              await ContentService.setLike(widget.video.id, widget.user.uid, next);
+            } catch (_) {
+              if (mounted) setState(() => _liked = !next);
+            }
+          },
+        ),
+        const SizedBox(width: 8),
+        _actionChip(
+          icon: _favorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+          label: _favorite ? t.t('saved') : t.t('save'),
+          active: _favorite,
+          onTap: () async {
+            final next = !_favorite;
+            setState(() => _favorite = next);
+            try {
+              await UserDataService.toggleFavorite(widget.user.uid, widget.video.id, next);
+            } catch (_) {
+              if (mounted) setState(() => _favorite = !next);
+            }
+          },
+        ),
+        const SizedBox(width: 8),
+        if (canDownload)
+          _actionChip(
+            icon: _downloaded ? Icons.download_done_rounded : Icons.download_rounded,
+            label: _downloading ? t.t('downloading') : (_downloaded ? t.t('downloaded') : t.t('download')),
+            active: _downloaded,
+            onTap: _downloading
+                ? null
+                : () {
+                    if (_downloaded) {
+                      _removeDownload();
+                    } else {
+                      _download();
+                    }
+                  },
+          ),
+      ],
+    );
+  }
+
+  Widget _actionChip({
     required IconData icon,
     required String label,
-    required VoidCallback onTap,
-    Color color = C.text,
+    required bool active,
+    VoidCallback? onTap,
   }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
           decoration: BoxDecoration(
-            color: C.card,
+            color: active ? C.orange.withValues(alpha: 0.14) : C.card,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: C.line),
+            border: Border.all(color: active ? C.orange.withValues(alpha: 0.5) : C.line),
           ),
-          child: Column(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 10.5, color: color)),
+              Icon(icon, size: 16, color: active ? C.orange : C.muted),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: active ? C.orange : C.muted, fontWeight: FontWeight.w600),
+                ),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _commentInput(L t) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _commentCtrl,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              hintText: t.t('add_comment'),
+              hintStyle: const TextStyle(color: C.muted, fontSize: 12.5),
+              filled: true,
+              fillColor: C.card,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+            onSubmitted: (_) => _sendComment(),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: _sendComment,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: C.orange, borderRadius: BorderRadius.circular(12)),
+            child: _sending
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _commentList(L t) {
+    return StreamBuilder<List<CommentItem>>(
+      stream: CommentService.comments(widget.video.id),
+      builder: (BuildContext context, AsyncSnapshot<List<CommentItem>> snap) {
+        final list = snap.data ?? const <CommentItem>[];
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator(color: C.orange)),
+          );
+        }
+        if (list.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(t.t('no_comments'), style: const TextStyle(fontSize: 12, color: C.muted)),
+          );
+        }
+        return Column(
+          children: [
+            for (final CommentItem c in list)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: C.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: C.line),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: C.card2,
+                      child: Text(
+                        c.name.isEmpty ? '?' : c.name[0].toUpperCase(),
+                        style: const TextStyle(fontSize: 12, color: C.orange, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  c.name,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              Text(timeAgo(c.createdAt), style: const TextStyle(fontSize: 10, color: C.muted)),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(c.text, style: const TextStyle(fontSize: 12.5, height: 1.6)),
+                        ],
+                      ),
+                    ),
+                    if (widget.user.isAdmin)
+                      GestureDetector(
+                        onTap: () => CommentService.delete(widget.video.id, c.id),
+                        child: const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(Icons.close_rounded, size: 16, color: C.muted),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
