@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../services/comment_service.dart';
+import '../services/deep_link_service.dart';
 import '../services/content_service.dart';
 import '../services/storage_service.dart';
 import '../services/user_data_service.dart';
@@ -369,6 +371,15 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
               if (mounted) setState(() => _favorite = !next);
             }
           },
+        ),
+        const SizedBox(width: 8),
+        _actionChip(
+          icon: Icons.share_rounded,
+          label: t.t('share'),
+          active: false,
+          onTap: () => SharePlus.instance.share(ShareParams(
+            text: '${widget.video.title}\n${DeepLinkService.linkFor(widget.video.id)}',
+          )),
         ),
         const SizedBox(width: 8),
         if (canDownload)

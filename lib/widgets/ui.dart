@@ -1,8 +1,10 @@
 import '../l10n.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/deep_link_service.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
 
@@ -458,6 +460,13 @@ class VideoRow extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              icon: Icon(Icons.share_rounded, size: 18, color: C.muted),
+              tooltip: currentLang == 'ar' ? 'مشاركة' : 'Share',
+              onPressed: () => SharePlus.instance.share(ShareParams(
+                text: '${video.title}\n${DeepLinkService.linkFor(video.id)}',
+              )),
             ),
           ],
         ),

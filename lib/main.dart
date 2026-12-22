@@ -3,10 +3,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n.dart';
 import 'screens/bootstrap_screen.dart';
+import 'services/deep_link_service.dart';
 import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  DeepLinkService.init();
   runApp(const EhtewaApp());
 }
 

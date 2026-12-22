@@ -33,6 +33,17 @@ class ContentService {
     });
   }
 
+  static Future<VideoItem?> videoById(String id) async {
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('videos').doc(id).get();
+      if (!d.exists) return null;
+      return VideoItem.fromDoc(d);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<String?> videoUrl(String id) async {
     try {
       final doc = await _db.collection('videoLinks').doc(id).get();
