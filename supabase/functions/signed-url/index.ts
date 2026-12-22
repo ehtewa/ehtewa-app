@@ -111,7 +111,18 @@ Deno.serve(async (req) => {
     const until = fd && fd.fields && fd.fields.subscriptionEnd && fd.fields.subscriptionEnd.timestampValue;
     const isAdmin = (user.email || '').toLowerCase() === 'solygalal30@gmail.com';
     const active = isAdmin || (until && new Date(until).getTime() > Date.now());
-    if (!active) return json({ error: 'subscription_required' }, 403);
+    if (!active) {
+      // الفيديوهات المجانية مفتوحة لأي مستخدم مسجّل، حتى لو مش مشترك.
+      const docId = path.split('/').pop().replace(/\.[^.]+$/, '');
+      const vres = await fetch(
+        'https://firestore.googleapis.com/v1/projects/' + sa.project_id +
+          '/databases/(default)/documents/videos/' + encodeURIComponent(docId),
+        { headers: { Authorization: 'Bearer ' + access } },
+      );
+      const vd2 = vres.ok ? await vres.json() : {};
+      const isFree = vd2 && vd2.fields && vd2.fields.isFree && vd2.fields.isFree.booleanValue === true;
+      if (!isFree) return json({ error: 'subscription_required' }, 403);
+    }
 
     const url = await storageSignedUrl(
       Deno.env.get('SUPABASE_URL'),

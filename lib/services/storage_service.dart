@@ -27,7 +27,6 @@ class StorageService {
             'Authorization': 'Bearer $anonKey',
             'apikey': anonKey,
             'Content-Type': contentType,
-            'x-upsert': 'true',
           },
           body: bytes,
         )
