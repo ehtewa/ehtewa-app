@@ -30,6 +30,7 @@ class VideoItem {
   final int likes;
   final String category;
   final bool isNew;
+  final String storagePath;
   final DateTime? createdAt;
 
   VideoItem({
@@ -43,6 +44,7 @@ class VideoItem {
     required this.likes,
     required this.category,
     required this.isNew,
+    this.storagePath = '',
     required this.createdAt,
   });
 
@@ -59,6 +61,7 @@ class VideoItem {
       likes: (d['likes'] as num?)?.toInt() ?? 0,
       category: (d['category'] ?? 'dance') as String,
       isNew: (d['isNew'] ?? false) as bool,
+      storagePath: (d['storagePath'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
