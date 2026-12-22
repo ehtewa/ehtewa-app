@@ -1,0 +1,87 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../models.dart';
+
+class ContentService {
+  static FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  static Stream<List<VideoItem>> videos({String? category}) {
+    Query<Map<String, dynamic>> q = _db.collection('videos');
+    if (category != null) {
+      q = q.where('category', isEqualTo: category);
+    }
+    return q.snapshots().map((QuerySnapshot<Map<String, dynamic>> s) {
+      final list = s.docs.map(VideoItem.fromDoc).toList();
+      list.sort((a, b) {
+        final ad = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bd = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bd.compareTo(ad);
+      });
+      return list;
+    });
+  }
+
+  static Stream<List<PhotoItem>> photos() {
+    return _db.collection('photos').snapshots().map((QuerySnapshot<Map<String, dynamic>> s) {
+      final list = s.docs.map(PhotoItem.fromDoc).toList();
+      list.sort((a, b) {
+        final ad = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bd = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bd.compareTo(ad);
+      });
+      return list;
+    });
+  }
+
+  static Future<String?> videoUrl(String id) async {
+    try {
+      final doc = await _db.collection('videoLinks').doc(id).get();
+      final url = doc.data()?['url'] as String?;
+      return (url == null || url.isEmpty) ? null : url;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> photoUrl(String id) async {
+    try {
+      final doc = await _db.collection('photoLinks').doc(id).get();
+      final url = doc.data()?['url'] as String?;
+      return (url == null || url.isEmpty) ? null : url;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Stream<bool> liked(String videoId, String uid) {
+    return _db
+        .collection('likes')
+        .doc('${uid}_$videoId')
+        .snapshots()
+        .map((DocumentSnapshot<Map<String, dynamic>> d) => d.exists);
+  }
+
+  static Future<void> setLike(String videoId, String uid, bool like) async {
+    final likeRef = _db.collection('likes').doc('${uid}_$videoId');
+    final videoRef = _db.collection('videos').doc(videoId);
+    if (like) {
+      await likeRef.set(<String, dynamic>{
+        'uid': uid,
+        'videoId': videoId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await videoRef.update(<String, dynamic>{'likes': FieldValue.increment(1)});
+    } else {
+      await likeRef.delete();
+      await videoRef.update(<String, dynamic>{'likes': FieldValue.increment(-1)});
+    }
+  }
+
+  static Future<void> bumpViews(String videoId) async {
+    try {
+      await _db.collection('videos').doc(videoId).update(<String, dynamic>{
+        'views': FieldValue.increment(1),
+      });
+    } catch (_) {}
+  }
+}
