@@ -57,6 +57,22 @@ async function googleAccessToken(sa: any) {
   return data.access_token as string;
 }
 
+async function grantDays(base: string, access: string, uid: string, days: number) {
+  const ur = await fetch(base + '/users/' + uid, { headers: { Authorization: 'Bearer ' + access } });
+  const ud = ur.ok ? await ur.json() : {};
+  const until = ud && ud.fields && ud.fields.subscriptionEnd && ud.fields.subscriptionEnd.timestampValue;
+  const now = Date.now();
+  const current = until ? new Date(until).getTime() : 0;
+  const start = current > now ? current : now;
+  const end = new Date(start + days * 24 * 3600 * 1000);
+  const wr = await fetch(base + '/users/' + uid + '?updateMask.fieldPaths=subscriptionEnd', {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { subscriptionEnd: { timestampValue: end.toISOString() } } }),
+  });
+  return { ok: wr.ok, end: end.toISOString() };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -81,10 +97,36 @@ Deno.serve(async (req) => {
       'https://firestore.googleapis.com/v1/projects/' + sa.project_id +
       '/databases/(default)/documents';
 
-    const ir = await fetch(base + '/invites/' + encodeURIComponent(code), {
+    // الأول: أكواد الأدمن، وبعدها: كود دعوة شخصي لمستخدم
+    let refOwner = '';
+    let ir = await fetch(base + '/invites/' + encodeURIComponent(code), {
       headers: { Authorization: 'Bearer ' + access },
     });
-    if (!ir.ok) return json({ error: 'invalid_code' }, 400);
+    if (!ir.ok) {
+      const rr = await fetch(base + '/referrals/' + encodeURIComponent(code), {
+        headers: { Authorization: 'Bearer ' + access },
+      });
+      if (!rr.ok) return json({ error: 'invalid_code' }, 400);
+      const rd = await rr.json();
+      refOwner = (rd.fields && rd.fields.ownerUid && rd.fields.ownerUid.stringValue) || '';
+      if (!refOwner || refOwner === user.localId) return json({ error: 'invalid_code' }, 400);
+      const refDays = rd.fields && rd.fields.days && rd.fields.days.integerValue
+        ? parseInt(rd.fields.days.integerValue, 10) : 3;
+      const uses = rd.fields && rd.fields.uses && rd.fields.uses.integerValue
+        ? parseInt(rd.fields.uses.integerValue, 10) : 0;
+      // بنحدّث عدد مرات الاستخدام
+      await fetch(base + '/referrals/' + encodeURIComponent(code) +
+        '?updateMask.fieldPaths=uses', {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { uses: { integerValue: String(uses + 1) } } }),
+      });
+      const granted = await grantDays(base, access, user.localId, refDays);
+      if (!granted.ok) return json({ error: 'update_failed' }, 500);
+      // صاحب الكود بياخد نفس عدد الأيام
+      await grantDays(base, access, refOwner, refDays);
+      return json({ ok: true, days: refDays, referral: true, subscriptionEnd: granted.end });
+    }
     const invite = await ir.json();
     const fields = invite.fields || {};
     if (fields.used && fields.used.booleanValue === true) return json({ error: 'used_code' }, 400);

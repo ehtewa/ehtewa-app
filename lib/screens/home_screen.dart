@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
 import '../services/invite_service.dart';
+import '../services/share_service.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
@@ -114,6 +117,15 @@ class HomeScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 10),
                 GhostButton(
+                  label: tr('شارك التطبيق'),
+                  icon: Icons.share_rounded,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _shareApp(context);
+                  },
+                ),
+                const SizedBox(height: 10),
+                GhostButton(
                   label: t.t('invite_code'),
                   icon: Icons.confirmation_number_outlined,
                   onPressed: () {
@@ -187,6 +199,62 @@ class HomeScreen extends StatelessWidget {
         SnackBar(content: Text(t.t('invite_bad'))),
       );
     }
+  }
+
+  Future<void> _shareApp(BuildContext context) async {
+    final L t = L.of(context);
+    final String text = await ShareService.shareText(user.uid);
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (BuildContext ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('شارك التطبيق'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: C.card2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: C.line),
+                  ),
+                  child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.7)),
+                ),
+                const SizedBox(height: 14),
+                PrimaryButton(
+                  label: t.t('share'),
+                  icon: Icons.share_rounded,
+                  onPressed: () async {
+                    await SharePlus.instance.share(ShareParams(text: text));
+                  },
+                ),
+                const SizedBox(height: 8),
+                GhostButton(
+                  label: t.t('copy'),
+                  icon: Icons.copy_rounded,
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: text));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(t.t('copied'))),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -268,6 +336,42 @@ class HomeScreen extends StatelessWidget {
                 child: Text(
                   tr('جديد النهاردة جاهز... ابدأ من هنا'),
                   style: TextStyle(color: C.muted, fontSize: 12.5),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _shareApp(context),
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: C.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: C.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: C.card2,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.share_rounded, color: C.orange, size: 18),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          tr('شارك احتواء مع صحابك'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        tr('شارك'),
+                        style: const TextStyle(fontSize: 12.5, color: C.orange, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               SectionHeader(title: tr('الجديد'), actionLabel: tr('الكل'), onAction: () => onOpenTab(1)),

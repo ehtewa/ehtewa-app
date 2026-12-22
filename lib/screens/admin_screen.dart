@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/share_service.dart';
 import '../services/storage_service.dart';
 import '../services/upload_service.dart';
 import '../services/admin_service.dart';
@@ -608,6 +609,8 @@ class _SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<_SettingsTab> {
   final _instapay = TextEditingController();
   final _whatsapp = TextEditingController();
+  final _shareMessage = TextEditingController();
+  final _apkUrl = TextEditingController();
   bool _loaded = false;
   bool _saving = false;
 
@@ -621,6 +624,12 @@ class _SettingsTabState extends State<_SettingsTab> {
             ? kDefaultInstapay
             : (v['instapay'] as String);
         _whatsapp.text = (v['whatsapp'] ?? '') as String;
+        _shareMessage.text = ((v['shareMessage'] ?? '') as String).trim().isEmpty
+            ? ShareService.defaultMessage
+            : (v['shareMessage'] as String);
+        _apkUrl.text = ((v['apkUrl'] ?? '') as String).trim().isEmpty
+            ? ShareService.defaultApkUrl
+            : (v['apkUrl'] as String);
         _loaded = true;
       });
     }).catchError((Object _) {
@@ -632,6 +641,8 @@ class _SettingsTabState extends State<_SettingsTab> {
   void dispose() {
     _instapay.dispose();
     _whatsapp.dispose();
+    _shareMessage.dispose();
+    _apkUrl.dispose();
     super.dispose();
   }
 
@@ -641,6 +652,8 @@ class _SettingsTabState extends State<_SettingsTab> {
       await AdminService.setConfig(<String, dynamic>{
         'instapay': _instapay.text.trim(),
         'whatsapp': _whatsapp.text.trim(),
+        'shareMessage': _shareMessage.text.trim(),
+        'apkUrl': _apkUrl.text.trim(),
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -672,13 +685,19 @@ class _SettingsTabState extends State<_SettingsTab> {
           hint: '+2011...',
           keyboardType: TextInputType.phone,
         ),
+        const SizedBox(height: 12),
+        AppField(
+          label: tr('نص رسالة المشاركة'),
+          controller: _shareMessage,
+          maxLines: 3,
+        ),
+        const SizedBox(height: 12),
+        AppField(
+          label: tr('لينك تحميل التطبيق'),
+          controller: _apkUrl,
+        ),
         const SizedBox(height: 18),
         PrimaryButton(label: 'حفظ', loading: _saving, onPressed: _save),
-        const SizedBox(height: 24),
-        const Text(
-          'ملاحظة: الفيديوهات بتتضاف بلينك مباشر (mp4) لحد ما نركب رفع الملفات.',
-          style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.7),
-        ),
       ],
     );
   }

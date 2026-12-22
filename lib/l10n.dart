@@ -133,6 +133,11 @@ const Map<String, String> _ar2en = {
   'مقفول': 'Locked',
   'جديد': 'New',
   'مشتركين دلوقتي': 'Subscribers',
+  'شارك التطبيق': 'Share the app',
+  'شارك احتواء مع صحابك': 'Share Ehtewa with friends',
+  'شارك': 'Share',
+  'نص رسالة المشاركة': 'Share message',
+  'لينك تحميل التطبيق': 'App download link',
 };
 
 const Map<String, Map<String, String>> _table = {
