@@ -5,7 +5,7 @@ class DefaultFirebaseOptions {
   static const bool isConfigured = true;
 
   static FirebaseOptions get android => const FirebaseOptions(
-        apiKey: 'AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg',
+        apiKey: 'AIzaSyASmDDdU3DddwV_4oVyXY4T_Kd256d7bss',
         appId: '1:205870176821:android:8d75d25d772621e5e32f7c',
         messagingSenderId: '205870176821',
         projectId: 'ehtewa',
