@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/content_service.dart';
+import '../services/storage_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
@@ -23,7 +24,7 @@ class PhotosScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext ctx) {
         return FutureBuilder<String?>(
-          future: ContentService.photoUrl(p.id),
+          future: _photoUrl(p),
           builder: (BuildContext c, AsyncSnapshot<String?> snap) {
             final url = snap.data;
             return Dialog(
@@ -54,6 +55,17 @@ class PhotosScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<String?> _photoUrl(PhotoItem p) async {
+    if (p.storagePath.isNotEmpty) {
+      try {
+        return await StorageService.signedPhotoUrl(p.storagePath);
+      } catch (_) {
+        return null;
+      }
+    }
+    return ContentService.photoUrl(p.id);
   }
 
   @override
@@ -114,7 +126,7 @@ class PhotosScreen extends StatelessWidget {
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    AppThumb(url: p.thumb, seed: p.id.hashCode),
+                                    _PhotoThumb(photo: p, locked: locked),
                                     if (locked)
                                       Container(
                                         color: Colors.black.withValues(alpha: 0.55),
@@ -147,6 +159,30 @@ class PhotosScreen extends StatelessWidget {
             ),
           ],
         );
+      },
+    );
+  }
+}
+
+
+class _PhotoThumb extends StatelessWidget {
+  final PhotoItem photo;
+  final bool locked;
+  const _PhotoThumb({required this.photo, required this.locked});
+
+  @override
+  Widget build(BuildContext context) {
+    if (photo.thumb.isNotEmpty) {
+      return AppThumb(url: photo.thumb, seed: photo.id.hashCode);
+    }
+    if (locked || photo.storagePath.isEmpty) {
+      return Container(color: C.card2);
+    }
+    return FutureBuilder<String?>(
+      future: StorageService.signedPhotoUrl(photo.storagePath),
+      builder: (BuildContext context, AsyncSnapshot<String?> snap) {
+        if (snap.data == null) return Container(color: C.card2);
+        return AppThumb(url: snap.data!, seed: photo.id.hashCode);
       },
     );
   }

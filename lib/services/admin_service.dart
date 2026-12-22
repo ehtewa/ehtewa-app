@@ -35,6 +35,11 @@ class AdminService {
     await _db.collection('videoLinks').doc(id).delete().catchError((_) {});
   }
 
+  static Future<void> deletePhoto(String id) async {
+    await _db.collection('photos').doc(id).delete();
+    await _db.collection('photoLinks').doc(id).delete().catchError((_) {});
+  }
+
   static Future<void> addPhoto({required String url, required bool isFree}) async {
     final ref = _db.collection('photos').doc();
     await ref.set(<String, dynamic>{

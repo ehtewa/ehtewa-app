@@ -42,7 +42,9 @@ class StorageService {
   }
 
   /// بيرجع لينك موقّع صالح ساعة، أو بيرمي exception لو المستخدم مش مشترك.
-  static Future<String> signedVideoUrl(String path) async {
+  static Future<String> signedVideoUrl(String path) => _signed(path, 'videos');
+
+  static Future<String> _signed(String path, String bucket) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw Exception('not_signed_in');
     final idToken = await user.getIdToken(true);
@@ -50,7 +52,7 @@ class StorageService {
         .post(
           Uri.parse(signedUrlFunction),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'path': path, 'idToken': idToken, 'bucket': 'videos'}),
+          body: jsonEncode({'path': path, 'idToken': idToken, 'bucket': bucket}),
         )
         .timeout(const Duration(seconds: 30));
     if (res.statusCode == 403) throw Exception('subscription_required');
@@ -60,6 +62,9 @@ class StorageService {
     if (url == null) throw Exception('no_url');
     return url;
   }
+
+  /// لينك موقّع لصورة من باكِت الصور الخاص.
+  static Future<String> signedPhotoUrl(String path) => _signed(path, 'photos');
 
   static const String notifyFunction = '$supabaseUrl/functions/v1/notify';
 

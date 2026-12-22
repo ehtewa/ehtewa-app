@@ -84,6 +84,38 @@ class UploadService {
     return docId;
   }
 
+  /// رفع صورة: الملف في باكِت الصور الخاص، وبيتسجّل في Firestore مع علامة مجاني/مقفول.
+  static Future<String> uploadPhoto({
+    required File image,
+    required bool isFree,
+    required String adminEmail,
+    void Function(String stage)? onStage,
+  }) async {
+    final docId = _db.collection('photos').doc().id;
+    final path = '$docId.jpg';
+    onStage?.call('upload_photo');
+    await StorageService.uploadFile(
+      file: image,
+      path: path,
+      bucket: 'photos',
+      contentType: 'image/jpeg',
+    );
+    onStage?.call('save');
+    await _db.collection('photos').doc(docId).set({
+      'isFree': isFree,
+      'thumb': '',
+      'storagePath': path,
+      'createdBy': adminEmail,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    await _db.collection('photoLinks').doc(docId).set({
+      'storagePath': path,
+      'bucket': 'photos',
+    });
+    onStage?.call('done');
+    return docId;
+  }
+
   static Future<int> _durationSeconds(String path) async {
     try {
       final ms = await MediaService.durationMs(path);

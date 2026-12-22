@@ -77,9 +77,16 @@ class PhotoItem {
   final String id;
   final bool isFree;
   final String thumb;
+  final String storagePath;
   final DateTime? createdAt;
 
-  PhotoItem({required this.id, required this.isFree, required this.thumb, required this.createdAt});
+  PhotoItem({
+    required this.id,
+    required this.isFree,
+    required this.thumb,
+    this.storagePath = '',
+    required this.createdAt,
+  });
 
   factory PhotoItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? <String, dynamic>{};
@@ -87,6 +94,7 @@ class PhotoItem {
       id: doc.id,
       isFree: (d['isFree'] ?? false) as bool,
       thumb: (d['thumb'] ?? '') as String,
+      storagePath: (d['storagePath'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
