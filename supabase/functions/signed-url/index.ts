@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     if (!active) {
       // الفيديوهات المجانية مفتوحة لأي مستخدم مسجّل، حتى لو مش مشترك.
       const docId = path.split('/').pop().replace(/\.[^.]+$/, '');
-      const collection = bucket === 'photos' ? 'photos' : 'videos';
+      const collection = bucket.startsWith('photos') ? 'photos' : 'videos';
       const vres = await fetch(
         'https://firestore.googleapis.com/v1/projects/' + sa.project_id +
           '/databases/(default)/documents/' + collection + '/' + encodeURIComponent(docId),

@@ -63,6 +63,9 @@ class StorageService {
     return url;
   }
 
+  /// لينك موقّع لأي ملف في باكِت خاص (بيتحقق من الاشتراك على السيرفر).
+  static Future<String> signedObjectUrl(String path, String bucket) => _signed(path, bucket);
+
   /// لينك موقّع لصورة من باكِت الصور الخاص.
   static Future<String> signedPhotoUrl(String path) => _signed(path, 'photos');
 

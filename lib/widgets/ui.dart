@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/storage_service.dart';
 import '../theme.dart';
 
 class LogoMark extends StatelessWidget {
@@ -341,7 +342,7 @@ class VideoTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  AppThumb(url: video.thumb, seed: video.id.hashCode),
+                  ClearThumb(video: video, unlocked: !locked),
                   if (locked)
                     LockBox(compact: true)
                   else
@@ -421,7 +422,7 @@ class VideoRow extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    AppThumb(url: video.thumb, seed: video.id.hashCode),
+                    ClearThumb(video: video, unlocked: !locked),
                     if (locked) LockBox(compact: true),
                     Positioned(
                       bottom: 5,
@@ -461,6 +462,32 @@ class VideoRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// صورة الفيديو: المغبشة للكل، والواضحة بس للي مفتوح له (مشترك/أدمن/مجاني).
+class ClearThumb extends StatelessWidget {
+  final VideoItem video;
+  final bool unlocked;
+  const ClearThumb({super.key, required this.video, required this.unlocked});
+
+  @override
+  Widget build(BuildContext context) {
+    final String clearPath = video.thumbPath;
+    if (!unlocked || clearPath.isEmpty) {
+      return AppThumb(url: video.thumb, seed: video.id.hashCode);
+    }
+    return FutureBuilder<String?>(
+      future: StorageService.signedObjectUrl(clearPath, 'thumbs_clear'),
+      builder: (BuildContext context, AsyncSnapshot<String?> snap) {
+        final String? url = snap.data;
+        if (url == null || url.isEmpty) {
+          return AppThumb(url: video.thumb, seed: video.id.hashCode);
+        }
+        return AppThumb(url: url, seed: video.id.hashCode);
+      },
     );
   }
 }

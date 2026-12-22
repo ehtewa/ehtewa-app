@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'image_tools.dart';
 import 'media_service.dart';
 import 'storage_service.dart';
 
@@ -39,8 +40,27 @@ class UploadService {
 
     onStage?.call('upload_thumb');
     var thumbUrl = '';
+    var clearThumbPath = '';
     if (thumbPath != null) {
-      thumbUrl = await StorageService.uploadThumb(File(thumbPath), '$docId.jpg');
+      final File frame = File(thumbPath);
+      final File? clear = await ImageTools.clearThumb(frame);
+      if (isFree) {
+        // المجاني: الصورة الواضحة في الباكِت العام
+        if (clear != null) thumbUrl = await StorageService.uploadThumb(clear, '$docId.jpg');
+      } else {
+        // المقفول: المغبشة في العام، والواضحة في باكِت خاص للمشتركين
+        final File? blurred = await ImageTools.blurredThumb(frame);
+        if (blurred != null) thumbUrl = await StorageService.uploadThumb(blurred, '$docId.jpg');
+        if (clear != null) {
+          clearThumbPath = '$docId.jpg';
+          await StorageService.uploadFile(
+            file: clear,
+            path: clearThumbPath,
+            bucket: 'thumbs_clear',
+            contentType: 'image/jpeg',
+          );
+        }
+      }
     }
 
     onStage?.call('save');
@@ -56,12 +76,14 @@ class UploadService {
       'category': category,
       'isNew': true,
       'storagePath': videoPath,
+      'thumbPath': clearThumbPath,
       'createdBy': adminEmail,
       'createdAt': FieldValue.serverTimestamp(),
     });
     // بنسيب اللينك القديم متوافق مع أي نسخة قديمة.
     await _db.collection('videoLinks').doc(docId).set({
       'storagePath': videoPath,
+      'thumbPath': clearThumbPath,
       'bucket': 'videos',
     });
 
@@ -94,16 +116,37 @@ class UploadService {
     final docId = _db.collection('photos').doc().id;
     final path = '$docId.jpg';
     onStage?.call('upload_photo');
+    final File full = await ImageTools.resized(image) ?? image;
     await StorageService.uploadFile(
-      file: image,
+      file: full,
       path: path,
       bucket: 'photos',
       contentType: 'image/jpeg',
     );
+    onStage?.call('thumb');
+    var thumbUrl = '';
+    var clearThumbPath = '';
+    final File? clear = await ImageTools.clearThumb(image);
+    if (isFree) {
+      if (clear != null) thumbUrl = await StorageService.uploadThumb(clear, 'p_$docId.jpg');
+    } else {
+      final File? blurred = await ImageTools.blurredThumb(image);
+      if (blurred != null) thumbUrl = await StorageService.uploadThumb(blurred, 'p_$docId.jpg');
+      if (clear != null) {
+        clearThumbPath = 'p_$docId.jpg';
+        await StorageService.uploadFile(
+          file: clear,
+          path: clearThumbPath,
+          bucket: 'photos_clear',
+          contentType: 'image/jpeg',
+        );
+      }
+    }
     onStage?.call('save');
     await _db.collection('photos').doc(docId).set({
       'isFree': isFree,
-      'thumb': '',
+      'thumb': thumbUrl,
+      'thumbPath': clearThumbPath,
       'storagePath': path,
       'createdBy': adminEmail,
       'createdAt': FieldValue.serverTimestamp(),

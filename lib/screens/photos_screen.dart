@@ -172,6 +172,20 @@ class _PhotoThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!locked && photo.thumbPath.isNotEmpty) {
+      return FutureBuilder<String?>(
+        future: StorageService.signedObjectUrl(photo.thumbPath, 'photos_clear'),
+        builder: (BuildContext context, AsyncSnapshot<String?> snap) {
+          final String? url = snap.data;
+          if (url == null || url.isEmpty) {
+            return photo.thumb.isEmpty
+                ? Container(color: C.card2)
+                : AppThumb(url: photo.thumb, seed: photo.id.hashCode);
+          }
+          return AppThumb(url: url, seed: photo.id.hashCode);
+        },
+      );
+    }
     if (photo.thumb.isNotEmpty) {
       return AppThumb(url: photo.thumb, seed: photo.id.hashCode);
     }

@@ -31,6 +31,7 @@ class VideoItem {
   final String category;
   final bool isNew;
   final String storagePath;
+  final String thumbPath;
   final DateTime? createdAt;
 
   VideoItem({
@@ -45,6 +46,7 @@ class VideoItem {
     required this.category,
     required this.isNew,
     this.storagePath = '',
+    this.thumbPath = '',
     required this.createdAt,
   });
 
@@ -62,6 +64,7 @@ class VideoItem {
       category: (d['category'] ?? 'dance') as String,
       isNew: (d['isNew'] ?? false) as bool,
       storagePath: (d['storagePath'] ?? '') as String,
+      thumbPath: (d['thumbPath'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
@@ -78,6 +81,7 @@ class PhotoItem {
   final bool isFree;
   final String thumb;
   final String storagePath;
+  final String thumbPath;
   final DateTime? createdAt;
 
   PhotoItem({
@@ -85,6 +89,7 @@ class PhotoItem {
     required this.isFree,
     required this.thumb,
     this.storagePath = '',
+    this.thumbPath = '',
     required this.createdAt,
   });
 
@@ -95,6 +100,7 @@ class PhotoItem {
       isFree: (d['isFree'] ?? false) as bool,
       thumb: (d['thumb'] ?? '') as String,
       storagePath: (d['storagePath'] ?? '') as String,
+      thumbPath: (d['thumbPath'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
