@@ -1,6 +1,23 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../l10n.dart';
+
+/// حالة الاتصال اللي بتظهر في البانر فوق الشاشات.
+class NetStatus {
+  NetStatus._();
+
+  static final ValueNotifier<bool> offline = ValueNotifier<bool>(false);
+
+  static void markOffline() {
+    if (!offline.value) offline.value = true;
+  }
+
+  static void markOnline() {
+    if (offline.value) offline.value = false;
+  }
+}
 
 /// أقصى وقت نستنى فيه رد من السيرفر قبل ما نعتبره فشل.
 const Duration kNetTimeout = Duration(seconds: 12);
@@ -14,7 +31,9 @@ Future<T> netCall<T>(
   Object? last;
   for (int i = 0; i < tries; i++) {
     try {
-      return await op().timeout(kNetTimeout);
+      final T v = await op().timeout(kNetTimeout);
+      NetStatus.markOnline();
+      return v;
     } catch (e) {
       last = e;
       if (i < tries - 1) {
@@ -22,6 +41,7 @@ Future<T> netCall<T>(
       }
     }
   }
+  NetStatus.markOffline();
   throw last ?? Exception('net_failed');
 }
 

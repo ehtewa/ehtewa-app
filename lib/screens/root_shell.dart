@@ -5,10 +5,12 @@ import 'dart:async';
 import '../l10n.dart';
 import '../services/chat_service.dart';
 import '../services/content_service.dart';
+import '../services/net.dart';
 import '../services/notify_service.dart';
 import '../services/deep_link_service.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../widgets/net_banner.dart';
 import 'chat_screen.dart';
 import 'gym_screen.dart';
 import 'home_screen.dart';
@@ -40,10 +42,10 @@ class _RootShellState extends State<RootShell> {
     NotifyService.subscribeUser(widget.user.uid);
     _pubSub = ChatService.publicUnread().listen((int v) {
       if (mounted && v != _pubUnread) setState(() => _pubUnread = v);
-    }, onError: (Object _) {});
+    }, onError: (Object _) => NetStatus.markOffline());
     _dmSub = ChatService.dmUnreadTotal().listen((int v) {
       if (mounted && v != _dmUnread) setState(() => _dmUnread = v);
-    }, onError: (Object _) {});
+    }, onError: (Object _) => NetStatus.markOffline());
     _linkSub = DeepLinkService.ids.listen(_openFromLink);
     _photoLinkSub = DeepLinkService.photoIds.listen(_openPhotoFromLink);
     final String? pending = DeepLinkService.takePending();
@@ -113,7 +115,7 @@ class _RootShellState extends State<RootShell> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(index: _index, children: screens),
+        child: NetBanner(child: IndexedStack(index: _index, children: screens)),
       ),
       bottomNavigationBar: _BottomBar(
         index: _index,
