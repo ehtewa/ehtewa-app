@@ -5,7 +5,13 @@ import '../models.dart';
 class ContentService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
+  /// بيانات معاينة للمعاينة ولقطات الشاشة فقط — null في الإنتاج.
+  static List<VideoItem>? demoVideos;
+  static List<PhotoItem>? demoPhotos;
+
   static Stream<List<VideoItem>> videos({String? category}) {
+    final List<VideoItem>? demo = demoVideos;
+    if (demo != null) return Stream<List<VideoItem>>.value(demo);
     Query<Map<String, dynamic>> q = _db.collection('videos');
     if (category != null) {
       q = q.where('category', isEqualTo: category);
@@ -22,6 +28,8 @@ class ContentService {
   }
 
   static Stream<List<PhotoItem>> photos() {
+    final List<PhotoItem>? demo = demoPhotos;
+    if (demo != null) return Stream<List<PhotoItem>>.value(demo);
     return _db.collection('photos').snapshots().map((QuerySnapshot<Map<String, dynamic>> s) {
       final list = s.docs.map(PhotoItem.fromDoc).toList();
       list.sort((a, b) {

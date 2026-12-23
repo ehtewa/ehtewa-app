@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احتواء — حمّل التطبيق</title>
+<meta name="description" content="احتواء: فيديوهات رقص وتمارين رياضية في تطبيق واحد. محتوى مجاني كتير، ومحتوى أقوى للمشتركين.">
+<meta property="og:title" content="احتواء — حمّل التطبيق">
+<meta property="og:description" content="فيديوهات رقص وتمارين رياضية في تطبيق واحد.">
+<meta property="og:image" content="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  @font-face{font-family:Cairo;src:url(fonts/Cairo-400.ttf) format("truetype");font-weight:400;font-display:swap}
+  @font-face{font-family:Cairo;src:url(fonts/Cairo-600.ttf) format("truetype");font-weight:600;font-display:swap}
+  @font-face{font-family:Cairo;src:url(fonts/Cairo-700.ttf) format("truetype");font-weight:700;font-display:swap}
+  :root{--bg:#0a0a0c;--card:#141418;--card2:#1c1c22;--orange:#ff4b2b;--text:#f7f7f8;--muted:#8b8b93;--line:#26262c}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  body{line-height:1.75}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  .glow{position:absolute;inset-inline:0;top:-160px;height:420px;background:radial-gradient(60% 60% at 50% 40%,rgba(255,75,43,.28),transparent 70%);pointer-events:none}
+  header{position:relative;padding:56px 0 8px;text-align:center}
+  .icon{width:104px;height:104px;border-radius:26px;box-shadow:0 18px 40px rgba(255,75,43,.25);background:var(--card)}
+  h1{font-size:40px;font-weight:700;margin:18px 0 6px;letter-spacing:0}
+  .tag{color:var(--muted);font-size:17px;margin:0 auto;max-width:520px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:#fff;font-size:20px;font-weight:700;padding:18px 44px;border-radius:18px;margin-top:30px;box-shadow:0 14px 34px rgba(255,75,43,.32);transition:transform .15s ease,box-shadow .15s ease}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(255,75,43,.4)}
+  .btn svg{width:22px;height:22px;fill:#fff}
+  .meta{color:var(--muted);font-size:13px;margin:12px 0 0}
+  .warn{max-width:560px;margin:22px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:13px;line-height:1.9}
+  .warn b{color:var(--text);font-weight:600}
+  section{padding:46px 0 0}
+  h2{font-size:24px;font-weight:700;margin:0 0 6px;text-align:center}
+  .sub{color:var(--muted);text-align:center;margin:0 auto 26px;font-size:14px;max-width:520px}
+  .about{max-width:620px;margin:34px auto 0;text-align:center;color:#d8d8de;font-size:16px}
+  .shots{display:flex;gap:18px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px 4px 18px;scrollbar-width:none}
+  .shots::-webkit-scrollbar{display:none}
+  .phone{flex:0 0 auto;width:230px;border-radius:26px;border:1px solid var(--line);background:var(--card);padding:7px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+  .phone img{display:block;width:100%;border-radius:20px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card .ico{width:38px;height:38px;border-radius:12px;background:rgba(255,75,43,.14);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+  .card .ico svg{width:20px;height:20px;fill:var(--orange)}
+  .card h3{font-size:15px;font-weight:700;margin:0 0 4px}
+  .card p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+  footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px}
+  @media (max-width:700px){
+    h1{font-size:32px}.tag{font-size:15px}.btn{width:100%;padding:17px 20px;font-size:18px}
+    .cards{grid-template-columns:1fr}
+    .shots{justify-content:flex-start}
+    .phone{width:200px}
+    header{padding-top:36px}
+  }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<header class="wrap">
+  <img class="icon" src="icon.png" alt="احتواء">
+  <h1>احتواء</h1>
+  <p class="tag">فيديوهات رقص وتمارين رياضية في تطبيق واحد.</p>
+  <a class="btn" href="https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/%D8%A7%D8%AD%D8%AA%D9%88%D8%A7%D8%A1.apk">
+    <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg>
+    حمّل التطبيق
+  </a>
+  <p class="meta">أندرويد · حوالي ٦٠ ميجا · أحدث نسخة</p>
+  <p class="warn"><b>ملاحظة مهمة:</b> لو ظهرلك تحذير إن التطبيق من مصدر غير معروف، ده طبيعي لأن التطبيق مش على جوجل بلاي — اسمح بالتثبيت.</p>
+</header>
+
+<section class="wrap">
+  <p class="about">محتوى مجاني كتير، ومحتوى أقوى للمشتركين. فيديوهات وصور جديدة بتنزل باستمرار، وتقدر تحفظ اللي يعجبك وتشاركه مع صحابك.</p>
+</section>
+
+<section class="wrap">
+  <h2>من جوه التطبيق</h2>
+  <p class="sub">شوف الشكل قبل ما تحمّل</p>
+  <div class="shots">
+    <div class="phone"><img src="screens/home.png" alt="الشاشة الرئيسية في احتواء" loading="lazy"></div>
+    <div class="phone"><img src="screens/videos.png" alt="قائمة الفيديوهات" loading="lazy"></div>
+    <div class="phone"><img src="screens/locked.png" alt="محتوى المشتركين" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cards">
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5zm6 3.5v7l6-3.5-6-3.5z"/></svg></div>
+      <h3>فيديوهات جديدة</h3>
+      <p>رقص وتمارين، فيديوهات كاملة بجودة عالية وبتتحدث باستمرار.</p>
+    </div>
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg></div>
+      <h3>صور ومشاركة</h3>
+      <p>معرض صور، وحفظ للمفضلة، ومشاركة أي حاجة مع صحابك بضغطة.</p>
+    </div>
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.2 6.7.5-5.1 4.4 1.6 6.5L12 16.9 6.2 19.6l1.6-6.5L2.7 8.7l6.7-.5L12 2z"/></svg></div>
+      <h3>محتوى للمشتركين</h3>
+      <p>اشتراك بكود أو تحويل إنستاباي، وكل حاجة بتتفتح على طول.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">احتواء · تطبيق أندرويد</div>
+</footer>
+</body>
+</html>
