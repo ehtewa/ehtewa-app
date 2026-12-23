@@ -29,7 +29,7 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 7, vsync: this);
+  late final TabController _tab = TabController(length: 8, vsync: this);
 
   @override
   void dispose() {
@@ -51,6 +51,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           unselectedLabelColor: C.muted,
           indicatorColor: C.orange,
           tabs: [
+            Tab(text: L.of(context).t('admin_users')),
             Tab(text: L.of(context).t('admin_videos')),
             Tab(text: L.of(context).t('photos')),
             Tab(text: L.of(context).t('admin_payments')),
@@ -64,6 +65,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       body: TabBarView(
         controller: _tab,
         children: const [
+          _UsersTab(),
           _VideosTab(),
           _PhotosTab(),
           _PaymentsTab(),
@@ -1178,6 +1180,249 @@ class _ReportsTab extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+DateTime? _userDate(Object? v) => v is Timestamp ? v.toDate() : null;
+
+String _userDateLabel(DateTime? d) {
+  if (d == null) return '—';
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year} · ${two(d.hour)}:${two(d.minute)}';
+}
+
+class _UserRow {
+  final String uid;
+  final String email;
+  final DateTime? createdAt;
+  final DateTime? subscriptionEnd;
+
+  const _UserRow({required this.uid, required this.email, this.createdAt, this.subscriptionEnd});
+
+  factory _UserRow.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
+    return _UserRow(
+      uid: doc.id,
+      email: (d['email'] ?? '').toString(),
+      createdAt: _userDate(d['createdAt']),
+      subscriptionEnd: _userDate(d['subscriptionEnd']),
+    );
+  }
+
+  bool get isSub {
+    final DateTime? end = subscriptionEnd;
+    return end != null && end.isAfter(DateTime.now());
+  }
+}
+
+class _UsersTab extends StatefulWidget {
+  const _UsersTab();
+
+  @override
+  State<_UsersTab> createState() => _UsersTabState();
+}
+
+class _UsersTabState extends State<_UsersTab> {
+  bool _loading = true;
+  String? _error;
+  int? _total;
+  int? _today;
+  int? _subs;
+  List<_UserRow> _recent = const <_UserRow>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final FirebaseFirestore db = FirebaseFirestore.instance;
+      final CollectionReference<Map<String, dynamic>> users = db.collection('users');
+      final DateTime now = DateTime.now();
+      final DateTime startOfDay = DateTime(now.year, now.month, now.day);
+
+      final AggregateQuerySnapshot totalSnap = await users.count().get();
+      final AggregateQuerySnapshot todaySnap = await users
+          .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .count()
+          .get();
+      final AggregateQuerySnapshot subsSnap = await users
+          .where('subscriptionEnd', isGreaterThan: Timestamp.fromDate(now))
+          .count()
+          .get();
+      final QuerySnapshot<Map<String, dynamic>> recent =
+          await users.orderBy('createdAt', descending: true).limit(10).get();
+
+      if (!mounted) return;
+      setState(() {
+        _total = totalSnap.count;
+        _today = todaySnap.count;
+        _subs = subsSnap.count;
+        _recent = recent.docs.map(_UserRow.fromDoc).toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Widget _statCard(String label, String value, IconData icon) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.line),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: C.orange),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: C.text)),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.orange),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L.of(context);
+    final bool firstLoad = _loading && _total == null;
+
+    return RefreshIndicator(
+      color: C.orange,
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                t.t('users_stats'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: _loading ? null : _load,
+                icon: _loading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: C.orange),
+                      )
+                    : const Icon(Icons.refresh_rounded, size: 20, color: C.muted),
+              ),
+            ],
+          ),
+          if (_error != null) ...<Widget>[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: C.card,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: C.orange.withValues(alpha: 0.6)),
+              ),
+              child: Text(
+                '${t.t('users_error')}\n$_error',
+                style: const TextStyle(fontSize: 11.5, color: C.muted, height: 1.6),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _statCard(t.t('users_total'), _total?.toString() ?? '—', Icons.people_alt_rounded),
+          _statCard(t.t('users_today'), _today?.toString() ?? '—', Icons.person_add_alt_1_rounded),
+          _statCard(t.t('users_subs'), _subs?.toString() ?? '—', Icons.workspace_premium_rounded),
+          const SizedBox(height: 8),
+          Text(
+            t.t('users_last10'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          if (firstLoad)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator(color: C.orange)),
+            )
+          else if (_recent.isEmpty)
+            EmptyState(
+              title: t.t('users_none'),
+              subtitle: t.t('users_none_sub'),
+              icon: Icons.person_outline_rounded,
+            )
+          else
+            for (final _UserRow u in _recent)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: C.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: C.line),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: C.card2,
+                      child: Text(
+                        u.email.isEmpty ? '?' : u.email.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.orange),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            u.email.isEmpty ? u.uid : u.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _userDateLabel(u.createdAt),
+                            style: const TextStyle(fontSize: 11, color: C.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (u.isSub)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: C.orange.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          t.t('users_sub_badge'),
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: C.orange),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+        ],
+      ),
     );
   }
 }
