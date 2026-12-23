@@ -65,7 +65,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       body: TabBarView(
         controller: _tab,
         children: const [
-          _UsersTab(),
+          UsersTab(),
           _VideosTab(),
           _PhotosTab(),
           _PaymentsTab(),
@@ -1184,25 +1184,26 @@ class _ReportsTab extends StatelessWidget {
   }
 }
 
+
 DateTime? _userDate(Object? v) => v is Timestamp ? v.toDate() : null;
 
-String _userDateLabel(DateTime? d) {
+String userDateLabel(DateTime? d) {
   if (d == null) return '—';
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(d.day)}/${two(d.month)}/${d.year} · ${two(d.hour)}:${two(d.minute)}';
 }
 
-class _UserRow {
+class UserRow {
   final String uid;
   final String email;
   final DateTime? createdAt;
   final DateTime? subscriptionEnd;
 
-  const _UserRow({required this.uid, required this.email, this.createdAt, this.subscriptionEnd});
+  const UserRow({required this.uid, required this.email, this.createdAt, this.subscriptionEnd});
 
-  factory _UserRow.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  factory UserRow.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
-    return _UserRow(
+    return UserRow(
       uid: doc.id,
       email: (d['email'] ?? '').toString(),
       createdAt: _userDate(d['createdAt']),
@@ -1216,25 +1217,64 @@ class _UserRow {
   }
 }
 
-class _UsersTab extends StatefulWidget {
-  const _UsersTab();
+class UsersData {
+  final int total;
+  final int today;
+  final int subs;
+  final List<UserRow> recent;
 
-  @override
-  State<_UsersTab> createState() => _UsersTabState();
+  const UsersData({required this.total, required this.today, required this.subs, required this.recent});
 }
 
-class _UsersTabState extends State<_UsersTab> {
+/// تاب «المستخدمين» في لوحة الأدمن: عدد المسجلين الكلي، مسجلين النهاردة،
+/// المشتركين دلوقتي، وآخر ١٠ تسجيلات. [fetch] اختياري للاختبارات والمعاينة.
+class UsersTab extends StatefulWidget {
+  const UsersTab({super.key, this.fetch});
+
+  final Future<UsersData> Function()? fetch;
+
+  @override
+  State<UsersTab> createState() => _UsersTabState();
+}
+
+class _UsersTabState extends State<UsersTab> {
   bool _loading = true;
   String? _error;
   int? _total;
   int? _today;
   int? _subs;
-  List<_UserRow> _recent = const <_UserRow>[];
+  List<UserRow> _recent = const <UserRow>[];
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  static Future<UsersData> _fromFirestore() async {
+    final FirebaseFirestore db = FirebaseFirestore.instance;
+    final CollectionReference<Map<String, dynamic>> users = db.collection('users');
+    final DateTime now = DateTime.now();
+    final DateTime startOfDay = DateTime(now.year, now.month, now.day);
+
+    final AggregateQuerySnapshot totalSnap = await users.count().get();
+    final AggregateQuerySnapshot todaySnap = await users
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .count()
+        .get();
+    final AggregateQuerySnapshot subsSnap = await users
+        .where('subscriptionEnd', isGreaterThan: Timestamp.fromDate(now))
+        .count()
+        .get();
+    final QuerySnapshot<Map<String, dynamic>> recent =
+        await users.orderBy('createdAt', descending: true).limit(10).get();
+
+    return UsersData(
+      total: totalSnap.count ?? 0,
+      today: todaySnap.count ?? 0,
+      subs: subsSnap.count ?? 0,
+      recent: recent.docs.map(UserRow.fromDoc).toList(),
+    );
   }
 
   Future<void> _load() async {
@@ -1243,29 +1283,13 @@ class _UsersTabState extends State<_UsersTab> {
       _error = null;
     });
     try {
-      final FirebaseFirestore db = FirebaseFirestore.instance;
-      final CollectionReference<Map<String, dynamic>> users = db.collection('users');
-      final DateTime now = DateTime.now();
-      final DateTime startOfDay = DateTime(now.year, now.month, now.day);
-
-      final AggregateQuerySnapshot totalSnap = await users.count().get();
-      final AggregateQuerySnapshot todaySnap = await users
-          .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-          .count()
-          .get();
-      final AggregateQuerySnapshot subsSnap = await users
-          .where('subscriptionEnd', isGreaterThan: Timestamp.fromDate(now))
-          .count()
-          .get();
-      final QuerySnapshot<Map<String, dynamic>> recent =
-          await users.orderBy('createdAt', descending: true).limit(10).get();
-
+      final UsersData data = widget.fetch != null ? await widget.fetch!() : await _fromFirestore();
       if (!mounted) return;
       setState(() {
-        _total = totalSnap.count;
-        _today = todaySnap.count;
-        _subs = subsSnap.count;
-        _recent = recent.docs.map(_UserRow.fromDoc).toList();
+        _total = data.total;
+        _today = data.today;
+        _subs = data.subs;
+        _recent = data.recent;
         _loading = false;
       });
     } catch (e) {
@@ -1315,10 +1339,7 @@ class _UsersTabState extends State<_UsersTab> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text(
-                t.t('users_stats'),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
+              Text(t.t('users_stats'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const Spacer(),
               IconButton(
                 onPressed: _loading ? null : _load,
@@ -1351,10 +1372,7 @@ class _UsersTabState extends State<_UsersTab> {
           _statCard(t.t('users_today'), _today?.toString() ?? '—', Icons.person_add_alt_1_rounded),
           _statCard(t.t('users_subs'), _subs?.toString() ?? '—', Icons.workspace_premium_rounded),
           const SizedBox(height: 8),
-          Text(
-            t.t('users_last10'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
+          Text(t.t('users_last10'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           if (firstLoad)
             const Padding(
@@ -1368,7 +1386,7 @@ class _UsersTabState extends State<_UsersTab> {
               icon: Icons.person_outline_rounded,
             )
           else
-            for (final _UserRow u in _recent)
+            for (final UserRow u in _recent)
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1399,10 +1417,7 @@ class _UsersTabState extends State<_UsersTab> {
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            _userDateLabel(u.createdAt),
-                            style: const TextStyle(fontSize: 11, color: C.muted),
-                          ),
+                          Text(userDateLabel(u.createdAt), style: const TextStyle(fontSize: 11, color: C.muted)),
                         ],
                       ),
                     ),
