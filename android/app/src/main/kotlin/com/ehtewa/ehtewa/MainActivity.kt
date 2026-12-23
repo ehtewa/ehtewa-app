@@ -18,7 +18,15 @@ class MainActivity : FlutterActivity() {
                 NotificationManager.IMPORTANCE_HIGH
             )
             channel.description = "إشعار لما ينزل فيديو جديد"
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val chatChannel = NotificationChannel(
+                "ehtewa_chat",
+                "رسائل الشات",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            chatChannel.description = "إشعار لما توصلك رسالة"
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(chatChannel)
         }
     }
 

@@ -11,6 +11,12 @@ class NotifyService {
   static Stream<String> get incoming => _incoming.stream;
   static String? token;
 
+  static Future<void> subscribeUser(String uid) async {
+    try {
+      await FirebaseMessaging.instance.subscribeToTopic('user_$uid');
+    } catch (_) {}
+  }
+
   static Future<void> init() async {
     try {
       final messaging = FirebaseMessaging.instance;

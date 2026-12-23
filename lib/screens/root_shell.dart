@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 
 import '../l10n.dart';
+import '../services/chat_service.dart';
 import '../services/content_service.dart';
+import '../services/notify_service.dart';
 import '../services/deep_link_service.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -25,12 +27,23 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+  int _pubUnread = 0;
+  int _dmUnread = 0;
+  StreamSubscription<int>? _pubSub;
+  StreamSubscription<int>? _dmSub;
   StreamSubscription<String>? _linkSub;
   StreamSubscription<String>? _photoLinkSub;
 
   @override
   void initState() {
     super.initState();
+    NotifyService.subscribeUser(widget.user.uid);
+    _pubSub = ChatService.publicUnread().listen((int v) {
+      if (mounted && v != _pubUnread) setState(() => _pubUnread = v);
+    }, onError: (Object _) {});
+    _dmSub = ChatService.dmUnreadTotal().listen((int v) {
+      if (mounted && v != _dmUnread) setState(() => _dmUnread = v);
+    }, onError: (Object _) {});
     _linkSub = DeepLinkService.ids.listen(_openFromLink);
     _photoLinkSub = DeepLinkService.photoIds.listen(_openPhotoFromLink);
     final String? pending = DeepLinkService.takePending();
@@ -45,6 +58,8 @@ class _RootShellState extends State<RootShell> {
 
   @override
   void dispose() {
+    _pubSub?.cancel();
+    _dmSub?.cancel();
     _linkSub?.cancel();
     _photoLinkSub?.cancel();
     super.dispose();
@@ -100,7 +115,11 @@ class _RootShellState extends State<RootShell> {
         bottom: false,
         child: IndexedStack(index: _index, children: screens),
       ),
-      bottomNavigationBar: _BottomBar(index: _index, onTap: _go),
+      bottomNavigationBar: _BottomBar(
+        index: _index,
+        onTap: _go,
+        unread: _pubUnread + _dmUnread,
+      ),
     );
   }
 }
@@ -108,7 +127,8 @@ class _RootShellState extends State<RootShell> {
 class _BottomBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
-  const _BottomBar({required this.index, required this.onTap});
+  final int unread;
+  const _BottomBar({required this.index, required this.onTap, this.unread = 0});
 
   static const _items = <List<Object>>[
     [Icons.home_rounded, 'home'],
@@ -142,10 +162,31 @@ class _BottomBar extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        _items[i][0] as IconData,
-                        color: selected ? C.orange : C.muted,
-                        size: 24,
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          Icon(
+                            _items[i][0] as IconData,
+                            color: selected ? C.orange : C.muted,
+                            size: 24,
+                          ),
+                          if (i == 4 && unread > 0)
+                            Positioned(
+                              top: -4,
+                              right: -8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: C.orange,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: Text(
+                                  unread > 99 ? '99+' : '$unread',
+                                  style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       Text(

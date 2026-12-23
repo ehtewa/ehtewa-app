@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../services/share_service.dart';
 import '../services/storage_service.dart';
 import '../services/tus_uploader.dart';
@@ -27,7 +29,7 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 6, vsync: this);
+  late final TabController _tab = TabController(length: 7, vsync: this);
 
   @override
   void dispose() {
@@ -54,6 +56,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
             Tab(text: L.of(context).t('admin_payments')),
             Tab(text: L.of(context).t('admin_messages')),
             Tab(text: L.of(context).t('admin_invites')),
+            Tab(text: tr('البلاغات')),
             Tab(text: L.of(context).t('admin_settings')),
           ],
         ),
@@ -66,6 +69,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           _PaymentsTab(),
           _MessagesTab(),
           _InvitesTab(),
+          _ReportsTab(),
           _SettingsTab(),
         ],
       ),
@@ -716,6 +720,7 @@ class _SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<_SettingsTab> {
   final _instapay = TextEditingController();
   final _whatsapp = TextEditingController();
+  bool _privateChat = true;
   final _shareMessage = TextEditingController();
   final _apkUrl = TextEditingController();
   bool _loaded = false;
@@ -731,6 +736,7 @@ class _SettingsTabState extends State<_SettingsTab> {
             ? kDefaultInstapay
             : (v['instapay'] as String);
         _whatsapp.text = (v['whatsapp'] ?? '') as String;
+        _privateChat = (v['privateChatEnabled'] ?? true) as bool;
         _shareMessage.text = ((v['shareMessage'] ?? '') as String).trim().isEmpty
             ? ShareService.defaultMessage
             : (v['shareMessage'] as String);
@@ -759,6 +765,7 @@ class _SettingsTabState extends State<_SettingsTab> {
       await AdminService.setConfig(<String, dynamic>{
         'instapay': _instapay.text.trim(),
         'whatsapp': _whatsapp.text.trim(),
+        'privateChatEnabled': _privateChat,
         'shareMessage': _shareMessage.text.trim(),
         'apkUrl': _apkUrl.text.trim(),
       });
@@ -791,6 +798,18 @@ class _SettingsTabState extends State<_SettingsTab> {
           controller: _whatsapp,
           hint: '+2011...',
           keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeThumbColor: C.orange,
+          value: _privateChat,
+          onChanged: (bool v) => setState(() => _privateChat = v),
+          title: Text(tr('الشات الخاص مفعّل'), style: const TextStyle(fontSize: 13)),
+          subtitle: Text(
+            tr('لو قفلته، المستخدمين مش هيقدروا يبعتوا رسايل خاصة لبعض'),
+            style: const TextStyle(fontSize: 11, color: C.muted),
+          ),
         ),
         const SizedBox(height: 12),
         AppField(
@@ -1085,6 +1104,80 @@ class _PhotosTabState extends State<_PhotosTab> {
           },
         ),
       ],
+    );
+  }
+}
+
+
+class _ReportsTab extends StatelessWidget {
+  const _ReportsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L.of(context);
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('reports')
+          .orderBy('createdAt', descending: true)
+          .limit(100)
+          .snapshots(),
+      builder: (BuildContext context, AsyncSnapshot<QuerySnapshot<Map<String, dynamic>>> snap) {
+        final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs =
+            snap.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            Text(tr('بلاغات المستخدمين'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            if (snap.connectionState == ConnectionState.waiting)
+              const Center(child: CircularProgressIndicator(color: C.orange))
+            else if (docs.isEmpty)
+              EmptyState(title: tr('مفيش بلاغات'), subtitle: tr('أي بلاغ من المستخدمين هيظهر هنا'), icon: Icons.flag_outlined)
+            else
+              for (final QueryDocumentSnapshot<Map<String, dynamic>> d in docs)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: C.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: C.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${d.data()['reporterEmail'] ?? ''} → ${d.data()['reportedEmail'] ?? ''}',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                      if ((d.data()['text'] ?? '') != '')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '«${d.data()['text']}»',
+                            style: const TextStyle(fontSize: 12, color: C.muted, height: 1.6),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            (d.data()['status'] ?? 'open') == 'open' ? tr('مفتوح') : tr('اتقفل'),
+                            style: TextStyle(fontSize: 11, color: (d.data()['status'] ?? 'open') == 'open' ? C.orange : C.muted),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () => d.reference.update(<String, dynamic>{'status': 'closed'}),
+                            child: Text(tr('إغلاق البلاغ'), style: const TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        );
+      },
     );
   }
 }

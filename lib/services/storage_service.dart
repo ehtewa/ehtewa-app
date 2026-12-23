@@ -63,6 +63,9 @@ class StorageService {
     return url;
   }
 
+  static String publicUrl(String bucket, String path) =>
+      '$supabaseUrl/storage/v1/object/public/$bucket/$path';
+
   /// لينك موقّع لأي ملف في باكِت خاص (بيتحقق من الاشتراك على السيرفر).
   static Future<String> signedObjectUrl(String path, String bucket) => _signed(path, bucket);
 
