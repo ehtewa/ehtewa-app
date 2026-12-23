@@ -96,6 +96,22 @@ Deno.serve(async (req) => {
         }),
       },
     );
+    // نطلب من GitHub يبني صفحة المشاركة بتاعة الفيديو الجديد على طول
+    try {
+      const ghToken = Deno.env.get('GITHUB_TOKEN');
+      if (ghToken) {
+        await fetch('https://api.github.com/repos/solygalal30-pixel/solygalal30-pixel.github.io/dispatches', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + ghToken,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            'User-Agent': 'ehtewa-app',
+          },
+          body: JSON.stringify({ event_type: 'new-video', client_payload: { videoId } }),
+        });
+      }
+    } catch (_) {}
     const sd = await send.json();
     if (!send.ok) return json({ error: 'fcm_failed', detail: sd }, 502);
     return json({ ok: true, name: sd.name || '' });
