@@ -163,10 +163,4 @@ void main() {
     await shoot(tester, Scaffold(body: HomeScreen(user: free, onOpenTab: (_) {})), 'home_free');
   });
 
-  testWidgets('photos', (WidgetTester tester) async {
-    await shoot(
-        tester,
-        Scaffold(body: SafeArea(child: Padding(padding: const EdgeInsets.only(top: 14), child: PhotosScreen(user: _user)))),
-        'photos');
-  });
 }

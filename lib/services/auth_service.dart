@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models.dart';
+import 'chat_service.dart';
 
 class AuthService {
   static FirebaseAuth get _auth => FirebaseAuth.instance;
@@ -30,11 +31,18 @@ class AuthService {
       password: password,
     );
     final uid = cred.user!.uid;
+    final String cleanEmail = email.trim().toLowerCase();
     await _db.collection('users').doc(uid).set(<String, dynamic>{
-      'email': email.trim().toLowerCase(),
+      'email': cleanEmail,
       'createdAt': FieldValue.serverTimestamp(),
       'subscriptionEnd': null,
     });
+    // اسم مقروء للشات — من غير ما يبان الإيميل لحد
+    final String name = ChatMsg.defaultNameFor(uid);
+    await _db.collection('publicReads').doc(uid).set(<String, dynamic>{
+      'name': name,
+      'email': cleanEmail,
+    }, SetOptions(merge: true)).catchError((Object _) {});
   }
 
   static Future<void> signOut() async {

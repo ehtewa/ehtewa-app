@@ -192,11 +192,11 @@ class _PublicChatState extends State<_PublicChat> {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-              child: Text(m.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              child: Text(m.displayName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(m.email, style: const TextStyle(fontSize: 11.5, color: C.muted)),
+              child: Text(tr('عضو في احتواء'), style: const TextStyle(fontSize: 11.5, color: C.muted)),
             ),
             const SizedBox(height: 12),
             ListTile(
@@ -204,18 +204,26 @@ class _PublicChatState extends State<_PublicChat> {
               title: Text(tr('ابعت رسالة خاصة')),
               onTap: () async {
                 Navigator.of(ctx).pop();
-                final String dmId = await ChatService.ensureDm(m.uid, otherEmail: m.email);
-                if (!mounted) return;
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DmScreen(
-                      user: widget.user,
-                      dmId: dmId,
-                      otherUid: m.uid,
-                      otherEmail: m.email,
+                try {
+                  final String dmId = await ChatService.ensureDm(m.uid, otherEmail: m.email);
+                  if (!mounted) return;
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DmScreen(
+                        user: widget.user,
+                        dmId: dmId,
+                        otherUid: m.uid,
+                        otherEmail: m.email,
+                      ),
                     ),
-                  ),
-                );
+                  );
+                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(tr('مش قادر أفتح المحادثة الخاصة — جرّب تاني'))),
+                    );
+                  }
+                }
               },
             ),
             ListTile(
@@ -532,7 +540,7 @@ class _Bubble extends StatelessWidget {
               GestureDetector(
                 onTap: onTapUser,
                 child: Text(
-                  msg.name,
+                  msg.displayName,
                   style: const TextStyle(fontSize: 11, color: C.orange, fontWeight: FontWeight.w700),
                 ),
               ),

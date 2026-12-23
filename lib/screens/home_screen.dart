@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
+import '../services/chat_service.dart';
 import '../services/invite_service.dart';
 import '../services/share_service.dart';
 import '../services/content_service.dart';
@@ -33,6 +34,34 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _editName(BuildContext ctx, String current) async {
+    final TextEditingController ctrl = TextEditingController(text: current);
+    final String? value = await showDialog<String>(
+      context: ctx,
+      builder: (BuildContext d) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text(tr('اسمك في الشات'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 24,
+          decoration: InputDecoration(hintText: tr('اكتب اسمك')),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(d).pop(), child: Text(tr('إلغاء'))),
+          TextButton(
+            onPressed: () => Navigator.of(d).pop(ctrl.text.trim()),
+            child: Text(tr('حفظ'), style: const TextStyle(color: C.orange)),
+          ),
+        ],
+      ),
+    );
+    if (value == null || value.isEmpty) return;
+    try {
+      await ChatService.setMyName(value);
+    } catch (_) {}
+  }
+
   void _openAccount(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -58,7 +87,23 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 18),
-                Text(user.email, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                FutureBuilder<String>(
+                  future: ChatService.myName(),
+                  builder: (BuildContext c, AsyncSnapshot<String> snap) {
+                    final String nm = snap.data ?? tr('مستخدم');
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Text(nm, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                        ),
+                        TextButton(
+                          onPressed: () => _editName(ctx, nm),
+                          child: Text(tr('تعديل'), style: const TextStyle(fontSize: 12, color: C.orange)),
+                        ),
+                      ],
+                    );
+                  },
+                ),
                 SizedBox(height: 6),
                 Text(
                   user.isSubscriber

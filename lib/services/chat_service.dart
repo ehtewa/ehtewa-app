@@ -11,6 +11,7 @@ class ChatMsg {
   final String id;
   final String uid;
   final String email;
+  final String name;
   final String text;
   final String type; // text | image | video
   final String mediaUrl;
@@ -21,6 +22,7 @@ class ChatMsg {
     required this.id,
     required this.uid,
     required this.email,
+    this.name = '',
     required this.text,
     required this.type,
     required this.mediaUrl,
@@ -34,6 +36,7 @@ class ChatMsg {
       id: doc.id,
       uid: (d['uid'] ?? '') as String,
       email: (d['email'] ?? '') as String,
+      name: (d['name'] ?? '') as String,
       text: (d['text'] ?? '') as String,
       type: (d['type'] ?? 'text') as String,
       mediaUrl: (d['mediaUrl'] ?? '') as String,
@@ -42,12 +45,38 @@ class ChatMsg {
     );
   }
 
-  String get name {
-    final at = email.indexOf('@');
-    return at > 0 ? email.substring(0, at) : (email.isEmpty ? 'مستخدم' : email);
+  /// الاسم اللي بيتعرض في الشات — الاسم اللي المستخدم اختاره، أو اسم افتراضي.
+  String get displayName {
+    if (name.trim().isNotEmpty) return name.trim();
+    if (uid == kAdminUid) return kAdminDisplayName;
+    return defaultNameFor(uid);
+  }
+
+  static String defaultNameFor(String uid) {
+    if (uid.isEmpty) return 'مستخدم';
+    int h = 0;
+    for (final int c in uid.codeUnits) {
+      h = (h * 31 + c) % 9000;
+    }
+    return 'مستخدم ${h + 1000}';
   }
 
   bool get isMedia => type == 'image' || type == 'video';
+
+  ChatMsg withName(String? n) {
+    final String nn = (n ?? '').trim();
+    return ChatMsg(
+      id: id,
+      uid: uid,
+      email: email,
+      name: nn.isNotEmpty ? nn : name,
+      text: text,
+      type: type,
+      mediaUrl: mediaUrl,
+      mediaPath: mediaPath,
+      createdAt: createdAt,
+    );
+  }
 }
 
 class DmThread {
@@ -71,8 +100,62 @@ class DmThread {
 class ChatService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
-  static String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
-  static String get _email => FirebaseAuth.instance.currentUser?.email ?? '';
+  /// للتستات بس: لو متحددين بياخدوا مكان المستخدم الحالي.
+  static String? debugUid;
+  static String? debugEmail;
+
+  static Map<String, String>? _namesCache;
+  static DateTime _namesAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// أسماء المستخدمين من مستندات publicReads (مقروءة لأي مستخدم داخل).
+  static Future<Map<String, String>> _namesOnce() async {
+    if (_namesCache != null && DateTime.now().difference(_namesAt).inSeconds < 60) {
+      return _namesCache!;
+    }
+    try {
+      final QuerySnapshot<Map<String, dynamic>> s = await _db.collection('publicReads').limit(300).get();
+      final Map<String, String> map = <String, String>{};
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> d in s.docs) {
+        final String n = (d.data()['name'] ?? '').toString().trim();
+        if (n.isNotEmpty) map[d.id] = n;
+      }
+      _namesCache = map;
+      _namesAt = DateTime.now();
+      return map;
+    } catch (_) {
+      return _namesCache ?? <String, String>{};
+    }
+  }
+
+  static String? _cachedName;
+
+  /// اسم المستخدم اللي بيتعرض في الشات (مش الإيميل).
+  static Future<String> myName() async {
+    if (_cachedName != null) return _cachedName!;
+    if (_uid.isEmpty) return 'مستخدم';
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('publicReads').doc(_uid).get();
+      final String n = ((d.data() ?? <String, dynamic>{})['name'] ?? '').toString().trim();
+      if (n.isNotEmpty) return _cachedName = n;
+    } catch (_) {}
+    if (_uid == kAdminUid) return _cachedName = kAdminDisplayName;
+    return _cachedName = ChatMsg.defaultNameFor(_uid);
+  }
+
+  /// بيحفظ اسم المستخدم — بيتخزن في مستند publicReads بتاعه (مقروء لأي مستخدم داخل).
+  static Future<void> setMyName(String name) async {
+    final String n = name.trim();
+    if (n.isEmpty || _uid.isEmpty) return;
+    _cachedName = n;
+    await _db.collection('publicReads').doc(_uid).set(<String, dynamic>{
+      'name': n,
+      'email': _email,
+    }, SetOptions(merge: true));
+  }
+
+  static String get _uid => debugUid ?? FirebaseAuth.instance.currentUser?.uid ?? '';
+  static String get _email => debugEmail ?? FirebaseAuth.instance.currentUser?.email ?? '';
 
   // ---------------- الشات العام ----------------
 
@@ -82,8 +165,15 @@ class ChatService {
         .orderBy('createdAt', descending: true)
         .limit(150)
         .snapshots()
-        .map((QuerySnapshot<Map<String, dynamic>> s) =>
-            s.docs.map(ChatMsg.fromDoc).toList().reversed.toList());
+        .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
+      final Map<String, String> names = await _namesOnce();
+      return s.docs
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
+              ChatMsg.fromDoc(d).withName(names[(d.data()['uid'] ?? '').toString()]))
+          .toList()
+          .reversed
+          .toList();
+    });
   }
 
   static Future<void> sendPublic({
@@ -96,6 +186,7 @@ class ChatService {
     await _db.collection('publicMessages').add(<String, dynamic>{
       'uid': _uid,
       'email': _email,
+      'name': await myName(),
       'text': trimmed,
       'type': type,
       'mediaUrl': '',
@@ -172,8 +263,15 @@ class ChatService {
   static Future<String> ensureDm(String otherUid, {String otherEmail = ''}) async {
     final String id = dmIdFor(_uid, otherUid);
     final DocumentReference<Map<String, dynamic>> ref = _db.collection('dms').doc(id);
-    final DocumentSnapshot<Map<String, dynamic>> doc = await ref.get();
-    if (!doc.exists) {
+    // قاعدة القراءة بترفض المستند اللي لسه مش موجود (members مش موجودة)،
+    // فبنعتبر أي فشل في القراءة إن المحادثة لسه مش متعملة ونعملها.
+    bool exists = false;
+    try {
+      exists = (await ref.get()).exists;
+    } catch (_) {
+      exists = false;
+    }
+    if (!exists) {
       await ref.set(<String, dynamic>{
         'members': <String>[_uid, otherUid],
         'emails': <String, String>{_uid: _email, otherUid: otherEmail},
@@ -194,8 +292,15 @@ class ChatService {
         .orderBy('createdAt', descending: true)
         .limit(200)
         .snapshots()
-        .map((QuerySnapshot<Map<String, dynamic>> s) =>
-            s.docs.map(ChatMsg.fromDoc).toList().reversed.toList());
+        .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
+      final Map<String, String> names = await _namesOnce();
+      return s.docs
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
+              ChatMsg.fromDoc(d).withName(names[(d.data()['uid'] ?? '').toString()]))
+          .toList()
+          .reversed
+          .toList();
+    });
   }
 
   static Future<void> sendDm(
@@ -212,20 +317,23 @@ class ChatService {
     await ref.collection('messages').add(<String, dynamic>{
       'uid': _uid,
       'email': _email,
+      'name': await myName(),
       'text': trimmed,
       'type': type,
       'mediaUrl': '',
       'mediaPath': mediaPath,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    await ref.set(<String, dynamic>{
+    final Map<String, dynamic> thread = <String, dynamic>{
       'members': <String>[_uid, toUid],
-      'emails': <String, String>{_uid: _email, toUid: toEmail},
+      'emails.$_uid': _email,
       'lastMessage': trimmed.isEmpty ? '📎 مرفق' : trimmed,
       'updatedAt': FieldValue.serverTimestamp(),
       'unread.$toUid': FieldValue.increment(1),
       'unread.$_uid': 0,
-    }, SetOptions(merge: true));
+    };
+    if (toEmail.isNotEmpty) thread['emails.$toUid'] = toEmail;
+    await ref.set(thread, SetOptions(merge: true));
     if (toUid.isNotEmpty) {
       unawaited(notifyUser(toUid, trimmed.isEmpty ? '📎 مرفق' : trimmed, 'dm'));
     }

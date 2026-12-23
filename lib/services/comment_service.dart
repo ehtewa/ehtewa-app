@@ -56,14 +56,14 @@ class CommentService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     try {
-      await _db.collection('videos').doc(videoId).update({'comments': FieldValue.increment(1)});
+      await _db.collection('videos').doc(videoId).update({'commentCount': FieldValue.increment(1)});
     } catch (_) {}
   }
 
   static Future<void> delete(String videoId, String commentId) async {
     await _db.collection('videos').doc(videoId).collection('comments').doc(commentId).delete();
     try {
-      await _db.collection('videos').doc(videoId).update({'comments': FieldValue.increment(-1)});
+      await _db.collection('videos').doc(videoId).update({'commentCount': FieldValue.increment(-1)});
     } catch (_) {}
   }
 }
