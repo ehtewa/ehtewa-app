@@ -91,6 +91,14 @@ class _PublicChatState extends State<_PublicChat> {
   final ScrollController _scroll = ScrollController();
   Timer? _typingTimer;
   bool _sending = false;
+  DateTime _lastMark = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _markReadThrottled() {
+    final DateTime now = DateTime.now();
+    if (now.difference(_lastMark).inSeconds < 4) return;
+    _lastMark = now;
+    ChatService.markPublicRead();
+  }
 
   @override
   void initState() {
@@ -255,6 +263,7 @@ class _PublicChatState extends State<_PublicChat> {
               if (snap.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator(color: C.orange));
               }
+              _markReadThrottled();
               if (list.isEmpty) {
                 return EmptyState(
                   title: tr('مفيش رسايل لسه'),

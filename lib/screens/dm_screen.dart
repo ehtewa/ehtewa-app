@@ -36,6 +36,14 @@ class _DmScreenState extends State<DmScreen> {
   Timer? _typing;
   bool _sending = false;
   bool _blockedByThem = false;
+  DateTime _lastMark = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _markReadThrottled() {
+    final DateTime now = DateTime.now();
+    if (now.difference(_lastMark).inSeconds < 4) return;
+    _lastMark = now;
+    ChatService.markDmRead(widget.dmId);
+  }
 
   @override
   void initState() {
@@ -197,7 +205,7 @@ class _DmScreenState extends State<DmScreen> {
               builder: (BuildContext context, AsyncSnapshot<List<ChatMsg>> snap) {
                 final List<ChatMsg> list = snap.data ?? const <ChatMsg>[];
                 if (list.isNotEmpty) {
-                  ChatService.markDmRead(widget.dmId);
+                  _markReadThrottled();
                 }
                 if (snap.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator(color: C.orange));
