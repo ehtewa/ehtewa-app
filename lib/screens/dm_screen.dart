@@ -9,6 +9,7 @@ import '../models.dart';
 import '../services/chat_media_service.dart';
 import '../services/chat_service.dart';
 import '../theme.dart';
+import '../widgets/chat_media_view.dart';
 import '../widgets/ui.dart';
 import 'chat_screen.dart' show kQuickReplies;
 
@@ -77,7 +78,7 @@ class _DmScreenState extends State<DmScreen> {
         widget.dmId,
         text: value,
         type: type,
-        mediaUrl: media,
+        mediaPath: media,
         toUid: widget.otherUid,
         toEmail: widget.otherEmail,
       );
@@ -238,7 +239,7 @@ class _DmScreenState extends State<DmScreen> {
                         return Column(
                           crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                           children: <Widget>[
-                            _Bubble(msg: m, mine: mine),
+                            _Bubble(msg: m, mine: mine, dmId: widget.dmId),
                             if (mine)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4, left: 6, right: 6),
@@ -296,7 +297,8 @@ class _DmScreenState extends State<DmScreen> {
 class _Bubble extends StatelessWidget {
   final ChatMsg msg;
   final bool mine;
-  const _Bubble({required this.msg, required this.mine});
+  final String dmId;
+  const _Bubble({required this.msg, required this.mine, this.dmId = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -314,24 +316,8 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            if (msg.type == 'image' && msg.mediaUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.network(msg.mediaUrl, height: 180, fit: BoxFit.cover),
-              ),
-            if (msg.type == 'video' && msg.mediaUrl.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(10)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const Icon(Icons.play_circle_outline_rounded, size: 18, color: C.orange),
-                    const SizedBox(width: 6),
-                    Text(tr('فيديو'), style: const TextStyle(fontSize: 12)),
-                  ],
-                ),
-              ),
+            if (msg.isMedia && msg.mediaPath.isNotEmpty)
+              ChatMediaView(msg: msg, dmId: dmId),
             if (msg.text.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 3),

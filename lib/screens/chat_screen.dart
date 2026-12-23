@@ -11,6 +11,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/chat_media_service.dart';
 import '../services/chat_service.dart';
 import '../theme.dart';
+import '../widgets/chat_media_view.dart';
 import '../widgets/ui.dart';
 import 'dm_screen.dart';
 
@@ -125,7 +126,7 @@ class _PublicChatState extends State<_PublicChat> {
     if (value.trim().isEmpty && media.isEmpty) return;
     setState(() => _sending = true);
     try {
-      await ChatService.sendPublic(text: value, type: type, mediaUrl: media);
+      await ChatService.sendPublic(text: value, type: type, mediaPath: media);
       _ctrl.clear();
     } catch (_) {
       if (mounted) {
@@ -535,29 +536,10 @@ class _Bubble extends StatelessWidget {
                   style: const TextStyle(fontSize: 11, color: C.orange, fontWeight: FontWeight.w700),
                 ),
               ),
-            if (msg.type == 'image' && msg.mediaUrl.isNotEmpty)
+            if (msg.isMedia && msg.mediaPath.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(msg.mediaUrl, height: 180, fit: BoxFit.cover),
-                ),
-              ),
-            if (msg.type == 'video' && msg.mediaUrl.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(10)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(Icons.play_circle_outline_rounded, size: 18, color: C.orange),
-                      const SizedBox(width: 6),
-                      Text(tr('فيديو'), style: const TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ),
+                child: ChatMediaView(msg: msg),
               ),
             if (msg.text.isNotEmpty)
               Padding(

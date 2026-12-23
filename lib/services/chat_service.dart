@@ -14,6 +14,7 @@ class ChatMsg {
   final String text;
   final String type; // text | image | video
   final String mediaUrl;
+  final String mediaPath;
   final DateTime? createdAt;
 
   ChatMsg({
@@ -23,6 +24,7 @@ class ChatMsg {
     required this.text,
     required this.type,
     required this.mediaUrl,
+    this.mediaPath = '',
     required this.createdAt,
   });
 
@@ -35,6 +37,7 @@ class ChatMsg {
       text: (d['text'] ?? '') as String,
       type: (d['type'] ?? 'text') as String,
       mediaUrl: (d['mediaUrl'] ?? '') as String,
+      mediaPath: (d['mediaPath'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
@@ -86,16 +89,17 @@ class ChatService {
   static Future<void> sendPublic({
     String text = '',
     String type = 'text',
-    String mediaUrl = '',
+    String mediaPath = '',
   }) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty && mediaUrl.isEmpty) return;
+    if (trimmed.isEmpty && mediaPath.isEmpty) return;
     await _db.collection('publicMessages').add(<String, dynamic>{
       'uid': _uid,
       'email': _email,
       'text': trimmed,
       'type': type,
-      'mediaUrl': mediaUrl,
+      'mediaUrl': '',
+      'mediaPath': mediaPath,
       'createdAt': FieldValue.serverTimestamp(),
     });
     await markPublicRead();
@@ -198,19 +202,20 @@ class ChatService {
     String dmId, {
     String text = '',
     String type = 'text',
-    String mediaUrl = '',
+    String mediaPath = '',
     String toUid = '',
     String toEmail = '',
   }) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty && mediaUrl.isEmpty) return;
+    if (trimmed.isEmpty && mediaPath.isEmpty) return;
     final DocumentReference<Map<String, dynamic>> ref = _db.collection('dms').doc(dmId);
     await ref.collection('messages').add(<String, dynamic>{
       'uid': _uid,
       'email': _email,
       'text': trimmed,
       'type': type,
-      'mediaUrl': mediaUrl,
+      'mediaUrl': '',
+      'mediaPath': mediaPath,
       'createdAt': FieldValue.serverTimestamp(),
     });
     await ref.set(<String, dynamic>{
