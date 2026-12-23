@@ -10,6 +10,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../services/chat_media_service.dart';
 import '../services/chat_service.dart';
+import '../services/net.dart';
 import '../theme.dart';
 import '../widgets/chat_media_view.dart';
 import '../widgets/ui.dart';
@@ -128,9 +129,9 @@ class _PublicChatState extends State<_PublicChat> {
     try {
       await ChatService.sendPublic(text: value, type: type, mediaPath: media);
       _ctrl.clear();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('server_error'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(netErrorText(e))));
       }
     }
     if (mounted) setState(() => _sending = false);

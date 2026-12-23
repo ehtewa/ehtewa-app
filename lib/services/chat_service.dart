@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models.dart';
+import 'net.dart';
 import 'notify_transport.dart';
 
 /// رسالة في الشات العام أو في محادثة خاصة.
@@ -113,7 +114,8 @@ class ChatService {
       return _namesCache!;
     }
     try {
-      final QuerySnapshot<Map<String, dynamic>> s = await _db.collection('publicReads').limit(300).get();
+      final QuerySnapshot<Map<String, dynamic>> s =
+          await netCall(() => _db.collection('publicReads').limit(300).get());
       final Map<String, String> map = <String, String>{};
       for (final QueryDocumentSnapshot<Map<String, dynamic>> d in s.docs) {
         final String n = (d.data()['name'] ?? '').toString().trim();
@@ -135,7 +137,7 @@ class ChatService {
     if (_uid.isEmpty) return 'مستخدم';
     try {
       final DocumentSnapshot<Map<String, dynamic>> d =
-          await _db.collection('publicReads').doc(_uid).get();
+          await netCall(() => _db.collection('publicReads').doc(_uid).get());
       final String n = ((d.data() ?? <String, dynamic>{})['name'] ?? '').toString().trim();
       if (n.isNotEmpty) return _cachedName = n;
     } catch (_) {}
@@ -236,7 +238,7 @@ class ChatService {
   }
 
   static Stream<List<String>> publicTyping() {
-    return _db.collection('publicTyping').snapshots().map(
+    return _db.collection('publicTyping').limit(200).snapshots().map(
           (QuerySnapshot<Map<String, dynamic>> s) => s.docs
               .where((QueryDocumentSnapshot<Map<String, dynamic>> d) {
                 final DateTime? at = (d.data()['at'] as Timestamp?)?.toDate();

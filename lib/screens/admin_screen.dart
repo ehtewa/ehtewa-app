@@ -1257,17 +1257,17 @@ class _UsersTabState extends State<UsersTab> {
     final DateTime now = DateTime.now();
     final DateTime startOfDay = DateTime(now.year, now.month, now.day);
 
-    final AggregateQuerySnapshot totalSnap = await users.count().get();
-    final AggregateQuerySnapshot todaySnap = await users
-        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-        .count()
-        .get();
-    final AggregateQuerySnapshot subsSnap = await users
-        .where('subscriptionEnd', isGreaterThan: Timestamp.fromDate(now))
-        .count()
-        .get();
-    final QuerySnapshot<Map<String, dynamic>> recent =
-        await users.orderBy('createdAt', descending: true).limit(10).get();
+    // الأربع استعلامات بيتنفذوا مع بعض مش واحد ورا التاني
+    final List<dynamic> results = await Future.wait<dynamic>(<Future<dynamic>>[
+      users.count().get(),
+      users.where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay)).count().get(),
+      users.where('subscriptionEnd', isGreaterThan: Timestamp.fromDate(now)).count().get(),
+      users.orderBy('createdAt', descending: true).limit(10).get(),
+    ]);
+    final AggregateQuerySnapshot totalSnap = results[0] as AggregateQuerySnapshot;
+    final AggregateQuerySnapshot todaySnap = results[1] as AggregateQuerySnapshot;
+    final AggregateQuerySnapshot subsSnap = results[2] as AggregateQuerySnapshot;
+    final QuerySnapshot<Map<String, dynamic>> recent = results[3] as QuerySnapshot<Map<String, dynamic>>;
 
     return UsersData(
       total: totalSnap.count ?? 0,

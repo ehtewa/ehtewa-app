@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'net.dart';
+
 import '../models.dart';
 
 class ContentService {
@@ -65,7 +67,7 @@ class ContentService {
 
   static Future<String?> videoUrl(String id) async {
     try {
-      final doc = await _db.collection('videoLinks').doc(id).get();
+      final doc = await netCall(() => _db.collection('videoLinks').doc(id).get());
       final url = doc.data()?['url'] as String?;
       return (url == null || url.isEmpty) ? null : url;
     } catch (_) {
@@ -75,7 +77,7 @@ class ContentService {
 
   static Future<String?> photoUrl(String id) async {
     try {
-      final doc = await _db.collection('photoLinks').doc(id).get();
+      final doc = await netCall(() => _db.collection('photoLinks').doc(id).get());
       final url = doc.data()?['url'] as String?;
       return (url == null || url.isEmpty) ? null : url;
     } catch (_) {

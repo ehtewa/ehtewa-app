@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'net.dart';
+
 /// بيانات المستخدم الشخصية: المفضلة، مكان الوقوف، والتحميلات.
 class UserDataService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -46,7 +48,8 @@ class UserDataService {
 
   static Future<int> progress(String uid, String videoId) async {
     try {
-      final d = await _db.collection('users').doc(uid).collection('progress').doc(videoId).get();
+      final d = await netCall(
+          () => _db.collection('users').doc(uid).collection('progress').doc(videoId).get());
       return (d.data()?['positionMs'] as num?)?.toInt() ?? 0;
     } catch (_) {
       return 0;
