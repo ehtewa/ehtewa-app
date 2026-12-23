@@ -208,7 +208,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         title: Text(v.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: EdgeInsets.only(bottom: 24 + MediaQuery.of(context).padding.bottom),
         children: [
           _player(t),
           Padding(
