@@ -12,10 +12,18 @@ class DeepLinkService {
   static final StreamController<String> _ids = StreamController<String>.broadcast();
   static Stream<String> get ids => _ids.stream;
 
+  static final StreamController<String> _photoIds = StreamController<String>.broadcast();
+  static Stream<String> get photoIds => _photoIds.stream;
+
   static String? pending;
+  static String? pendingPhoto;
 
   /// صفحة ثابتة لكل فيديو فيها كارت معاينة (صورة وعنوان الفيديو).
   static String linkFor(String videoId) => '$pageBase$videoId.html';
+
+  /// صفحة مشاركة الصورة.
+  static String photoLinkFor(String photoId) =>
+      'https://solygalal30-pixel.github.io/p/$photoId.html';
 
   static Future<void> init() async {
     try {
@@ -30,22 +38,39 @@ class DeepLinkService {
 
   static void _handle(Uri uri) {
     String? id;
-    if (uri.scheme == 'ehtewa' && uri.host == 'video') {
+    bool isPhoto = false;
+
+    if (uri.scheme == 'ehtewa' && (uri.host == 'video' || uri.host == 'photo')) {
+      isPhoto = uri.host == 'photo';
       if (uri.pathSegments.isNotEmpty) id = uri.pathSegments.first;
     } else if (uri.host.endsWith('github.io')) {
       id = uri.queryParameters['id'];
-      if ((id == null || id.isEmpty) && uri.pathSegments.length >= 2 && uri.pathSegments.first == 'v') {
-        id = uri.pathSegments[1].replaceAll('.html', '');
+      if (uri.pathSegments.length >= 2 && (uri.pathSegments.first == 'v' || uri.pathSegments.first == 'p')) {
+        isPhoto = uri.pathSegments.first == 'p';
+        final String candidate = uri.pathSegments[1].replaceAll('.html', '');
+        if (candidate.isNotEmpty && candidate != 'index') id = candidate;
       }
     }
+
     if (id == null || id.trim().isEmpty) return;
-    pending = id.trim();
-    _ids.add(pending!);
+    if (isPhoto) {
+      pendingPhoto = id.trim();
+      _photoIds.add(pendingPhoto!);
+    } else {
+      pending = id.trim();
+      _ids.add(pending!);
+    }
   }
 
   static String? takePending() {
     final String? id = pending;
     pending = null;
+    return id;
+  }
+
+  static String? takePendingPhoto() {
+    final String? id = pendingPhoto;
+    pendingPhoto = null;
     return id;
   }
 }

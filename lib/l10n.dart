@@ -138,6 +138,7 @@ const Map<String, String> _ar2en = {
   'شارك': 'Share',
   'نص رسالة المشاركة': 'Share message',
   'لينك تحميل التطبيق': 'App download link',
+  'صورة من احتواء': 'Photo from Ehtewa',
 };
 
 const Map<String, Map<String, String>> _table = {

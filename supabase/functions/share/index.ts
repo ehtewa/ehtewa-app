@@ -85,12 +85,15 @@ Deno.serve(async (req) => {
       id = (body.id || '').toString();
     }
     if (!id) return json({ error: 'missing_id' }, 400);
+    const kind = (url.searchParams.get('kind') || 'video').toLowerCase();
+    const collection = kind === 'photo' ? 'photos' : 'videos';
+    const bucket = kind === 'photo' ? 'photos' : 'videos';
 
     const sa = JSON.parse(Deno.env.get('FIREBASE_SA'));
     const access = await googleAccessToken(sa, 'https://www.googleapis.com/auth/datastore');
     const res = await fetch(
       'https://firestore.googleapis.com/v1/projects/' + sa.project_id +
-        '/databases/(default)/documents/videos/' + encodeURIComponent(id),
+        '/databases/(default)/documents/' + collection + '/' + encodeURIComponent(id),
       { headers: { Authorization: 'Bearer ' + access } },
     );
     if (!res.ok) return json({ error: 'not_found' }, 404);
@@ -105,7 +108,7 @@ Deno.serve(async (req) => {
     let videoUrl = '';
     if (isFree && storagePath) {
       try {
-        videoUrl = await storageSignedUrl('videos', storagePath, 3600);
+        videoUrl = await storageSignedUrl(bucket, storagePath, 3600);
       } catch (_) {
         videoUrl = '';
       }
@@ -113,7 +116,7 @@ Deno.serve(async (req) => {
 
     return json({
       id,
-      title: str('title') || 'فيديو من احتواء',
+      title: str('title') || (kind === 'photo' ? 'صورة من احتواء' : 'فيديو من احتواء'),
       description: str('description'),
       thumb: str('thumb'),
       isFree,

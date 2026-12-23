@@ -10,6 +10,7 @@ import '../theme.dart';
 import 'chat_screen.dart';
 import 'gym_screen.dart';
 import 'home_screen.dart';
+import 'photo_view_screen.dart';
 import 'photos_screen.dart';
 import 'video_detail_screen.dart';
 import 'videos_screen.dart';
@@ -25,21 +26,44 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _index = 0;
   StreamSubscription<String>? _linkSub;
+  StreamSubscription<String>? _photoLinkSub;
 
   @override
   void initState() {
     super.initState();
     _linkSub = DeepLinkService.ids.listen(_openFromLink);
+    _photoLinkSub = DeepLinkService.photoIds.listen(_openPhotoFromLink);
     final String? pending = DeepLinkService.takePending();
     if (pending != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openFromLink(pending));
+    }
+    final String? pendingPhoto = DeepLinkService.takePendingPhoto();
+    if (pendingPhoto != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openPhotoFromLink(pendingPhoto));
     }
   }
 
   @override
   void dispose() {
     _linkSub?.cancel();
+    _photoLinkSub?.cancel();
     super.dispose();
+  }
+
+  Future<void> _openPhotoFromLink(String id) async {
+    final PhotoItem? photo = await ContentService.photoById(id);
+    if (!mounted) return;
+    if (photo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L.of(context).t('video_missing'))),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoViewScreen(user: widget.user, photo: photo),
+      ),
+    );
   }
 
   Future<void> _openFromLink(String id) async {

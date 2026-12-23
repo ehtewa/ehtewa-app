@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/content_service.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../services/deep_link_service.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
@@ -43,9 +46,23 @@ class PhotosScreen extends StatelessWidget {
                             : AppThumb(url: url, seed: p.id.hashCode, fit: BoxFit.contain),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: Text(tr('إغلاق'), style: TextStyle(color: C.orange)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => SharePlus.instance.share(
+                            ShareParams(
+                              text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
+                            ),
+                          ),
+                          icon: const Icon(Icons.share_rounded, size: 18, color: C.orange),
+                          label: Text(tr('شارك'), style: const TextStyle(color: C.orange)),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: Text(tr('إغلاق'), style: TextStyle(color: C.orange)),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -127,6 +144,25 @@ class PhotosScreen extends StatelessWidget {
                                   fit: StackFit.expand,
                                   children: [
                                     _PhotoThumb(photo: p, locked: locked),
+                                    Positioned(
+                                      top: 4,
+                                      left: 4,
+                                      child: GestureDetector(
+                                        onTap: () => SharePlus.instance.share(
+                                          ShareParams(
+                                            text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
+                                          ),
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(5),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(alpha: 0.55),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(Icons.share_rounded, size: 14, color: Colors.white),
+                                        ),
+                                      ),
+                                    ),
                                     if (locked)
                                       Container(
                                         color: Colors.black.withValues(alpha: 0.55),

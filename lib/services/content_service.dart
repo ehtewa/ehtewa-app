@@ -44,6 +44,17 @@ class ContentService {
     }
   }
 
+  static Future<PhotoItem?> photoById(String id) async {
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('photos').doc(id).get();
+      if (!d.exists) return null;
+      return PhotoItem.fromDoc(d);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<String?> videoUrl(String id) async {
     try {
       final doc = await _db.collection('videoLinks').doc(id).get();
