@@ -73,8 +73,11 @@ class HomeScreen extends StatelessWidget {
         final L t = L.of(ctx);
         final bool isAr = LangScope.codeOf(ctx) == 'ar';
         return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 18, 20, 22),
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.82),
+            child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,6 +114,18 @@ class HomeScreen extends StatelessWidget {
                       : t.t('not_subscribed'),
                   style: TextStyle(fontSize: 12.5, color: user.isSubscriber ? C.orange : C.muted),
                 ),
+                if (user.isAdmin) ...[
+                  SizedBox(height: 10),
+                  PrimaryButton(
+                    label: t.t('admin_panel'),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => AdminScreen()),
+                      );
+                    },
+                  ),
+                ],
                 SizedBox(height: 18),
                 if (!user.isSubscriber)
                   PrimaryButton(
@@ -178,19 +193,6 @@ class HomeScreen extends StatelessWidget {
                     _redeemInvite(context);
                   },
                 ),
-                if (user.isAdmin) ...[
-                  SizedBox(height: 10),
-                  GhostButton(
-                    label: t.t('admin_panel'),
-                    icon: Icons.admin_panel_settings_outlined,
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => AdminScreen()),
-                      );
-                    },
-                  ),
-                ],
                 SizedBox(height: 10),
                 GhostButton(
                   label: t.t('sign_out'),
@@ -201,6 +203,7 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
               ],
+            ),
             ),
           ),
         );
