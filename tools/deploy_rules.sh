@@ -10,7 +10,10 @@ RS=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: applica
   https://firebaserules.googleapis.com/v1/projects/ehtewa/rulesets | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("name") or d)')
 echo "ruleset: $RS"
 curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d "{\"rulesetName\":\"$RS\"}" \
+  -d "{\"release\":{\"rulesetName\":\"$RS\"}}" \
   https://firebaserules.googleapis.com/v1/projects/ehtewa/releases/cloud.firestore
+echo
+echo "--- live release ---"
+curl -s -H "Authorization: Bearer $TOKEN" https://firebaserules.googleapis.com/v1/projects/ehtewa/releases/cloud.firestore
 echo
 echo "DONE"
