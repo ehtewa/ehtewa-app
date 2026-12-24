@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 cd /tmp
-curl -sL "https://raw.githubusercontent.com/ehtewa/ehtewa-app/main/firestore.rules?x=$RANDOM" -o rules.txt
+curl -sL -H "Cache-Control: no-cache" "https://raw.githubusercontent.com/ehtewa/ehtewa-app/main/firestore.rules?x=$(date +%s%N)" -o rules.txt
+grep -q dmOther rules.txt || { echo "STALE_RULES_ABORT"; exit 1; }
 T=$(gcloud auth print-access-token)
 PAYLOAD=$(python3 -c 'import json;print(json.dumps({"source":{"files":[{"name":"firestore.rules","content":open("rules.txt").read()}]}}))')
 RS=$(curl -s -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "$PAYLOAD" https://firebaserules.googleapis.com/v1/projects/ehtewa/rulesets | python3 -c 'import json,sys;print(json.load(sys.stdin).get("name","NONE"))')
