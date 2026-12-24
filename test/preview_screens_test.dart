@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ehtewa/models.dart';
+import 'package:ehtewa/screens/auth_screen.dart';
 import 'package:ehtewa/screens/home_screen.dart';
 import 'package:ehtewa/screens/photos_screen.dart';
 import 'package:ehtewa/screens/videos_screen.dart';
@@ -156,6 +157,10 @@ void main() {
 
   testWidgets('videos', (WidgetTester tester) async {
     await shoot(tester, Scaffold(body: VideosScreen(user: _user)), 'videos');
+  });
+
+  testWidgets('auth', (WidgetTester tester) async {
+    await shoot(tester, const AuthScreen(), 'auth');
   });
 
   testWidgets('home_free', (WidgetTester tester) async {
