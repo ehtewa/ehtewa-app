@@ -55,6 +55,21 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _google() async {
+    if (_googleBusy) return;
+    setState(() {
+      _googleBusy = true;
+      _error = null;
+    });
+    try {
+      await AuthService.signInWithGoogle();
+    } catch (e) {
+      if (mounted) setState(() => _error = AuthService.errorText(e));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
   Future<void> _reset() async {
     final email = _email.text.trim();
     if (!email.contains('@')) {
@@ -127,6 +142,22 @@ class _AuthScreenState extends State<AuthScreen> {
                 onPressed: _submit,
               ),
 
+              SizedBox(height: 14),
+              GhostButton(
+                label: tr('الدخول بحساب جوجل'),
+                icon: Icons.g_mobiledata,
+                onPressed: (_loading || _googleBusy) ? null : _google,
+              ),
+              if (_googleBusy) ...[
+                SizedBox(height: 10),
+                Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: C.orange),
+                  ),
+                ),
+              ],
               SizedBox(height: 14),
               Center(
                 child: TextButton(

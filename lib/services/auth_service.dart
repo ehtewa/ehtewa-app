@@ -46,16 +46,31 @@ class AuthService {
     }, SetOptions(merge: true)).catchError((Object _) {});
   }
 
+  /// Web client ID من إعدادات Firebase — لازم على أندرويد عشان الـ idToken.
+  static const String googleServerClientId =
+      '205870176821-2ortca26fldg4j3dih55vk24c7ngunhk.apps.googleusercontent.com';
+
   /// تسجيل الدخول بحساب جوجل.
   static Future<bool> signInWithGoogle() async {
     final GoogleSignIn gsi = GoogleSignIn.instance;
     try {
-      await gsi.initialize();
+      await gsi.initialize(serverClientId: googleServerClientId);
     } catch (_) {}
-    final GoogleSignInAccount? acc = await gsi.authenticate();
+    final GoogleSignInAccount? acc;
+    try {
+      acc = await gsi.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
     if (acc == null) return false;
     final String? idToken = acc.authentication.idToken;
-    if (idToken == null) return false;
+    if (idToken == null) {
+      throw FirebaseAuthException(
+        code: 'google-no-token',
+        message: 'Google sign-in did not return an ID token.',
+      );
+    }
     final OAuthCredential cred = GoogleAuthProvider.credential(idToken: idToken);
     final UserCredential uc = await _auth.signInWithCredential(cred);
     final User? u = uc.user;
