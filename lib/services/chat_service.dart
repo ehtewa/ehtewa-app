@@ -13,6 +13,7 @@ class ChatMsg {
   final String uid;
   final String email;
   final String name;
+  final Map<String, String> reactions;
   final String text;
   final String type; // text | image | video
   final String mediaUrl;
@@ -24,6 +25,7 @@ class ChatMsg {
     required this.uid,
     required this.email,
     this.name = '',
+    this.reactions = const <String, String>{},
     required this.text,
     required this.type,
     required this.mediaUrl,
@@ -64,6 +66,31 @@ class ChatMsg {
 
   bool get isMedia => type == 'image' || type == 'video';
 
+  ChatMsg withReactions(Map<String, String> r) {
+    return ChatMsg(
+      id: id,
+      uid: uid,
+      email: email,
+      name: name,
+      reactions: r,
+      text: text,
+      type: type,
+      mediaUrl: mediaUrl,
+      mediaPath: mediaPath,
+      createdAt: createdAt,
+    );
+  }
+
+  /// عدد كل إيموجي (للشكل اللي تحت الرسالة).
+  Map<String, int> get reactionCounts {
+    final Map<String, int> out = <String, int>{};
+    for (final String e in reactions.values) {
+      if (e.isEmpty) continue;
+      out[e] = (out[e] ?? 0) + 1;
+    }
+    return out;
+  }
+
   ChatMsg withName(String? n) {
     final String nn = (n ?? '').trim();
     return ChatMsg(
@@ -71,11 +98,36 @@ class ChatMsg {
       uid: uid,
       email: email,
       name: nn.isNotEmpty ? nn : name,
+      reactions: reactions,
       text: text,
       type: type,
       mediaUrl: mediaUrl,
       mediaPath: mediaPath,
       createdAt: createdAt,
+    );
+  }
+}
+
+/// الرسائل المخفية لمستخدم معين (حذف «عندي أنا» بس).
+class HiddenMsgs {
+  final Set<String> ids;
+  final DateTime? since;
+  const HiddenMsgs({this.ids = const <String>{}, this.since});
+
+  bool hides(ChatMsg m) {
+    if (ids.contains(m.id)) return true;
+    final DateTime? at = m.createdAt;
+    return since != null && at != null && at.isBefore(since!);
+  }
+
+  static HiddenMsgs fromMap(Map<String, dynamic> d) {
+    final Set<String> ids = <String>{};
+    final Object? raw = d['hiddenIds'];
+    if (raw is List) ids.addAll(raw.map((Object? e) => e.toString()));
+    final Object? rawSince = d['hiddenSince'];
+    return HiddenMsgs(
+      ids: ids,
+      since: rawSince is Timestamp ? rawSince.toDate() : null,
     );
   }
 }
@@ -106,6 +158,7 @@ class ChatService {
   static String? debugEmail;
 
   static Map<String, String>? _namesCache;
+  static Map<String, Map<String, String>> _reactCache = <String, Map<String, String>>{};
   static DateTime _namesAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// أسماء المستخدمين من مستندات publicReads (مقروءة لأي مستخدم داخل).
@@ -169,9 +222,12 @@ class ChatService {
         .snapshots()
         .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
       final Map<String, String> names = await _namesOnce();
+      final HiddenMsgs hidden = await _publicHidden();
       return s.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
-              ChatMsg.fromDoc(d).withName(names[(d.data()['uid'] ?? '').toString()]))
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => ChatMsg.fromDoc(d)
+              .withName(names[(d.data()['uid'] ?? '').toString()])
+              .withReactions(_reactCache[d.id] ?? const <String, String>{}))
+          .where((ChatMsg m) => !hidden.hides(m))
           .toList()
           .reversed
           .toList();
@@ -196,6 +252,109 @@ class ChatService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await markPublicRead();
+  }
+
+  static HiddenMsgs _pubHiddenCache = const HiddenMsgs();
+  static DateTime _pubHiddenAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static Future<HiddenMsgs> _publicHidden() async {
+    if (_uid.isEmpty) return const HiddenMsgs();
+    if (DateTime.now().difference(_pubHiddenAt).inSeconds < 2) return _pubHiddenCache;
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('publicReads').doc(_uid).get();
+      _pubHiddenCache = HiddenMsgs.fromMap(d.data() ?? <String, dynamic>{});
+      _pubHiddenAt = DateTime.now();
+    } catch (_) {}
+    return _pubHiddenCache;
+  }
+
+  static Future<HiddenMsgs> _dmHidden(String dmId) async {
+    if (_uid.isEmpty) return const HiddenMsgs();
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d = await _db.collection('dms').doc(dmId).get();
+      final Map<String, dynamic> data = d.data() ?? <String, dynamic>{};
+      final Map<String, dynamic> ids = (data['hiddenIds'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      final Map<String, dynamic> since = (data['hiddenSince'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      return HiddenMsgs.fromMap(<String, dynamic>{
+        'hiddenIds': ids[_uid] ?? <String>[],
+        'hiddenSince': since[_uid],
+      });
+    } catch (_) {
+      return const HiddenMsgs();
+    }
+  }
+
+  static Future<Map<String, Map<String, String>>> _dmReactions(String dmId) async {
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d = await _db.collection('dms').doc(dmId).get();
+      final Map<String, dynamic> raw = (d.data()?['react'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      final Map<String, Map<String, String>> out = <String, Map<String, String>>{};
+      raw.forEach((String msgId, Object? v) {
+        if (v is Map) {
+          final Map<String, String> m = <String, String>{};
+          v.forEach((Object? uid, Object? e) {
+            final String emoji = (e ?? '').toString();
+            if (emoji.isNotEmpty) m[uid.toString()] = emoji;
+          });
+          if (m.isNotEmpty) out[msgId] = m;
+        }
+      });
+      return out;
+    } catch (_) {
+      return <String, Map<String, String>>{};
+    }
+  }
+
+  /// رياكشن على رسالة في الشات العام (إيموجي، أو فاضي عشان يتشال).
+  static Future<void> setPublicReaction(String messageId, String emoji) async {
+    if (_uid.isEmpty) return;
+    await _db.collection('publicReads').doc(_uid).set(<String, dynamic>{
+      'reactions.$messageId': emoji.isEmpty ? FieldValue.delete() : emoji,
+    }, SetOptions(merge: true));
+    _namesAt = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  /// رياكشن على رسالة في محادثة خاصة.
+  static Future<void> setDmReaction(String dmId, String messageId, String emoji) async {
+    if (_uid.isEmpty) return;
+    await _db.collection('dms').doc(dmId).set(<String, dynamic>{
+      'react.$messageId.$_uid': emoji.isEmpty ? FieldValue.delete() : emoji,
+    }, SetOptions(merge: true));
+  }
+
+  /// مسح رسالة من الشات العام عندي أنا بس.
+  static Future<void> hidePublicMessage(String messageId) async {
+    if (_uid.isEmpty) return;
+    await _db.collection('publicReads').doc(_uid).set(<String, dynamic>{
+      'hiddenIds': FieldValue.arrayUnion(<String>[messageId]),
+    }, SetOptions(merge: true));
+    _pubHiddenAt = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  /// مسح كل الشات العام عندي أنا بس.
+  static Future<void> clearPublicChat() async {
+    if (_uid.isEmpty) return;
+    await _db.collection('publicReads').doc(_uid).set(<String, dynamic>{
+      'hiddenSince': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    _pubHiddenAt = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  /// مسح رسالة من محادثة خاصة عندي أنا بس.
+  static Future<void> hideDmMessage(String dmId, String messageId) async {
+    if (_uid.isEmpty) return;
+    await _db.collection('dms').doc(dmId).set(<String, dynamic>{
+      'hiddenIds.$_uid': FieldValue.arrayUnion(<String>[messageId]),
+    }, SetOptions(merge: true));
+  }
+
+  /// مسح المحادثة الخاصة كلها عندي أنا بس.
+  static Future<void> clearDm(String dmId) async {
+    if (_uid.isEmpty) return;
+    await _db.collection('dms').doc(dmId).set(<String, dynamic>{
+      'hiddenSince.$_uid': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   static Future<void> markPublicRead() async {
@@ -296,9 +455,13 @@ class ChatService {
         .snapshots()
         .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
       final Map<String, String> names = await _namesOnce();
+      final HiddenMsgs hidden = await _dmHidden(dmId);
+      final Map<String, Map<String, String>> reacts = await _dmReactions(dmId);
       return s.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) =>
-              ChatMsg.fromDoc(d).withName(names[(d.data()['uid'] ?? '').toString()]))
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => ChatMsg.fromDoc(d)
+              .withName(names[(d.data()['uid'] ?? '').toString()])
+              .withReactions(reacts[d.id] ?? const <String, String>{}))
+          .where((ChatMsg m) => !hidden.hides(m))
           .toList()
           .reversed
           .toList();

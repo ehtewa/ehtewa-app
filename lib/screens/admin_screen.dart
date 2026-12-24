@@ -958,6 +958,7 @@ class _PhotosTab extends StatefulWidget {
 
 class _PhotosTabState extends State<_PhotosTab> {
   XFile? _picked;
+  final TextEditingController _title = TextEditingController();
   bool _free = false;
   bool _busy = false;
   String? _error;
@@ -987,11 +988,15 @@ class _PhotosTabState extends State<_PhotosTab> {
     try {
       await UploadService.uploadPhoto(
         image: File(_picked!.path),
+        title: _title.text,
         isFree: _free,
         adminEmail: FirebaseAuth.instance.currentUser?.email ?? '',
       );
       if (!mounted) return;
-      setState(() => _picked = null);
+      setState(() {
+        _picked = null;
+        _title.clear();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L.of(context).t('upload_done'))),
       );
@@ -1035,6 +1040,11 @@ class _PhotosTabState extends State<_PhotosTab> {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 12),
+        AppField(
+          label: tr('عنوان الصورة'),
+          controller: _title,
         ),
         const SizedBox(height: 12),
         Row(

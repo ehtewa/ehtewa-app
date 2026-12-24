@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/chat_media_service.dart';
 import '../services/chat_service.dart';
+import 'chat_screen.dart';
 import '../services/net.dart';
 import '../theme.dart';
 import '../widgets/chat_media_view.dart';
@@ -136,6 +137,60 @@ class _DmScreenState extends State<DmScreen> {
     }
   }
 
+  Future<void> _hideMessage(ChatMsg m) async {
+    final String? action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (BuildContext ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: <Widget>[
+                  for (final String e in kReactions)
+                    GestureDetector(
+                      onTap: () => Navigator.of(ctx).pop('r:$e'),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: m.reactions[widget.user.uid] == e ? C.orange.withValues(alpha: 0.25) : C.card2,
+                        ),
+                        child: Text(e, style: const TextStyle(fontSize: 20)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: C.orange),
+              title: Text(tr('امسح الرسالة عندي')),
+              subtitle: Text(
+                tr('هتختفي من عندك بس، ومش هتتأثر عند الطرف التاني'),
+                style: const TextStyle(fontSize: 11),
+              ),
+              onTap: () => Navigator.of(ctx).pop('del'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+    try {
+      if (action == 'del') {
+        await ChatService.hideDmMessage(widget.dmId, m.id);
+      } else if (action.startsWith('r:')) {
+        final String emoji = action.substring(2);
+        final String mine = m.reactions[widget.user.uid] ?? '';
+        await ChatService.setDmReaction(widget.dmId, m.id, mine == emoji ? '' : emoji);
+      }
+    } catch (_) {}
+  }
+
   void _menu() {
     showModalBottomSheet<void>(
       context: context,
@@ -144,6 +199,17 @@ class _DmScreenState extends State<DmScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: C.orange),
+              title: Text(tr('امسح المحادثة عندي')),
+              subtitle: Text(tr('هتختفي من عندك بس'), style: const TextStyle(fontSize: 11)),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                try {
+                  await ChatService.clearDm(widget.dmId);
+                } catch (_) {}
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.block_rounded, color: C.muted),
               title: Text(tr('حظر')),
@@ -240,7 +306,12 @@ class _DmScreenState extends State<DmScreen> {
                         return Column(
                           crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                           children: <Widget>[
-                            _Bubble(msg: m, mine: mine, dmId: widget.dmId),
+                            _Bubble(
+                              msg: m,
+                              mine: mine,
+                              dmId: widget.dmId,
+                              onLongPress: () => _hideMessage(m),
+                            ),
                             if (mine)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4, left: 6, right: 6),
@@ -299,11 +370,14 @@ class _Bubble extends StatelessWidget {
   final ChatMsg msg;
   final bool mine;
   final String dmId;
-  const _Bubble({required this.msg, required this.mine, this.dmId = ''});
+  final VoidCallback? onLongPress;
+  const _Bubble({required this.msg, required this.mine, this.dmId = '', this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
-    return Align(
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Align(
       alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
@@ -324,8 +398,31 @@ class _Bubble extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(msg.text, style: const TextStyle(fontSize: 13, height: 1.5)),
               ),
+            if (msg.reactions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Wrap(
+                  spacing: 4,
+                  children: <Widget>[
+                    for (final MapEntry<String, int> e in msg.reactionCounts.entries)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: C.card2,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: C.line),
+                        ),
+                        child: Text(
+                          e.value > 1 ? '${e.key} ${e.value}' : e.key,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -144,6 +144,33 @@ class PhotosScreen extends StatelessWidget {
                                   fit: StackFit.expand,
                                   children: [
                                     _PhotoThumb(photo: p, locked: locked),
+                                    if (p.title.trim().isNotEmpty)
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Container(
+                                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 7),
+                                          decoration: const BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: <Color>[Colors.transparent, Colors.black87],
+                                            ),
+                                          ),
+                                          child: Text(
+                                            p.title.trim(),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              height: 1.35,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     Positioned(
                                       top: 4,
                                       left: 4,

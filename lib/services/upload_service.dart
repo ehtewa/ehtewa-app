@@ -213,6 +213,7 @@ class UploadService {
   /// رفع صورة: الملف في باكِت الصور الخاص، وبيتسجّل في Firestore مع علامة مجاني/مقفول.
   static Future<String> uploadPhoto({
     required File image,
+    String title = '',
     required bool isFree,
     required String adminEmail,
     void Function(String stage)? onStage,
@@ -251,6 +252,7 @@ class UploadService {
     }
     onStage?.call('save');
     await _db.collection('photos').doc(docId).set(<String, dynamic>{
+      'title': title.trim(),
       'isFree': isFree,
       'thumb': thumbUrl,
       'thumbPath': clearThumbPath,

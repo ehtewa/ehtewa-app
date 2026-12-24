@@ -78,6 +78,7 @@ class VideoItem {
 
 class PhotoItem {
   final String id;
+  final String title;
   final bool isFree;
   final String thumb;
   final String storagePath;
@@ -86,6 +87,7 @@ class PhotoItem {
 
   PhotoItem({
     required this.id,
+    this.title = '',
     required this.isFree,
     required this.thumb,
     this.storagePath = '',
@@ -97,6 +99,7 @@ class PhotoItem {
     final d = doc.data() ?? <String, dynamic>{};
     return PhotoItem(
       id: doc.id,
+      title: (d['title'] ?? '').toString(),
       isFree: (d['isFree'] ?? false) as bool,
       thumb: (d['thumb'] ?? '') as String,
       storagePath: (d['storagePath'] ?? '') as String,

@@ -76,6 +76,14 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
       appBar: AppBar(
         backgroundColor: C.bg,
         elevation: 0,
+        title: (p != null && p.title.trim().isNotEmpty)
+            ? Text(
+                p.title.trim(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              )
+            : null,
         actions: [
           if (p != null)
             IconButton(

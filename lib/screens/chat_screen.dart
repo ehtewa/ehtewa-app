@@ -31,8 +31,40 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
+const List<String> kReactions = <String>['❤️', '😂', '👍', '😮', '😢'];
+
 class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateMixin {
   late final TabController _tab = TabController(length: 2, vsync: this);
+
+  @override
+  void initState() {
+    super.initState();
+    _tab.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<bool> _confirmClear(BuildContext context) async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext d) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text(tr('امسح المحادثة عندي'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        content: Text(
+          tr('هتختفي الرسائل من عندك بس. مش هتتمسح عند أي حد تاني.'),
+          style: const TextStyle(fontSize: 13, height: 1.7),
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(tr('إلغاء'))),
+          TextButton(
+            onPressed: () => Navigator.of(d).pop(true),
+            child: Text(tr('امسح'), style: const TextStyle(color: C.orange)),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
 
   @override
   void dispose() {
@@ -46,9 +78,24 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     return Column(
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(8, 12, 16, 0),
           child: Row(
             children: <Widget>[
+              if (_tab.index == 0)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert_rounded, color: C.muted, size: 20),
+                  onSelected: (String v) async {
+                    if (v != 'clear') return;
+                    final bool ok = await _confirmClear(context);
+                    if (!ok) return;
+                    try {
+                      await ChatService.clearPublicChat();
+                    } catch (_) {}
+                  },
+                  itemBuilder: (BuildContext c) => <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(value: 'clear', child: Text(tr('امسح المحادثة عندي'))),
+                  ],
+                ),
               const Spacer(),
               Text(t.t('chat'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             ],
@@ -180,6 +227,60 @@ class _PublicChatState extends State<_PublicChat> {
     }
   }
 
+  Future<void> _hideMessage(ChatMsg m) async {
+    final String? action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (BuildContext ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: <Widget>[
+                  for (final String e in kReactions)
+                    GestureDetector(
+                      onTap: () => Navigator.of(ctx).pop('r:$e'),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: m.reactions[widget.user.uid] == e ? C.orange.withValues(alpha: 0.25) : C.card2,
+                        ),
+                        child: Text(e, style: const TextStyle(fontSize: 20)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: C.orange),
+              title: Text(tr('امسح الرسالة عندي')),
+              subtitle: Text(
+                tr('هتختفي من عندك بس، ومش هتتأثر عند الطرف التاني'),
+                style: const TextStyle(fontSize: 11),
+              ),
+              onTap: () => Navigator.of(ctx).pop('del'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+    try {
+      if (action == 'del') {
+        await ChatService.hidePublicMessage(m.id);
+      } else if (action.startsWith('r:')) {
+        final String emoji = action.substring(2);
+        final String mine = m.reactions[widget.user.uid] ?? '';
+        await ChatService.setPublicReaction(m.id, mine == emoji ? '' : emoji);
+      }
+    } catch (_) {}
+  }
+
   void _openUser(ChatMsg m) {
     if (m.uid == widget.user.uid) return;
     showModalBottomSheet<void>(
@@ -298,6 +399,7 @@ class _PublicChatState extends State<_PublicChat> {
                     showName: i == 0 || list[i - 1].uid != m.uid,
                     onTapUser: () => _openUser(m),
                     isAdmin: widget.user.isAdmin,
+                    onLongPress: () => _hideMessage(m),
                   );
                 },
               );
@@ -513,17 +615,21 @@ class _Bubble extends StatelessWidget {
   final bool showName;
   final VoidCallback onTapUser;
   final bool isAdmin;
+  final VoidCallback? onLongPress;
   const _Bubble({
     required this.msg,
     required this.mine,
     required this.showName,
     required this.onTapUser,
     required this.isAdmin,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Align(
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Align(
       alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
@@ -555,8 +661,31 @@ class _Bubble extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(msg.text, style: const TextStyle(fontSize: 13, height: 1.5)),
               ),
+            if (msg.reactions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Wrap(
+                  spacing: 4,
+                  children: <Widget>[
+                    for (final MapEntry<String, int> e in msg.reactionCounts.entries)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: C.card2,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: C.line),
+                        ),
+                        child: Text(
+                          e.value > 1 ? '${e.key} ${e.value}' : e.key,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
+      ),
       ),
     );
   }

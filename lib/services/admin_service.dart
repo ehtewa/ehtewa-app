@@ -40,9 +40,10 @@ class AdminService {
     await _db.collection('photoLinks').doc(id).delete().catchError((_) {});
   }
 
-  static Future<void> addPhoto({required String url, required bool isFree}) async {
+  static Future<void> addPhoto({required String url, String title = '', required bool isFree}) async {
     final ref = _db.collection('photos').doc();
     await ref.set(<String, dynamic>{
+      'title': title.trim(),
       'isFree': isFree,
       'thumb': url,
       'createdAt': FieldValue.serverTimestamp(),

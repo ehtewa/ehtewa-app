@@ -37,7 +37,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 210,
         category: 'dance',
         isNew: true,
-        createdAt: DateTime(2026, 12, 21),
+        createdAt: DateTime.now().subtract(const Duration(days: 4)),
       ),
       VideoItem(
         id: 'v2',
@@ -50,7 +50,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 145,
         category: 'gym',
         isNew: false,
-        createdAt: DateTime(2026, 12, 20),
+        createdAt: DateTime.now().subtract(const Duration(days: 5)),
       ),
       VideoItem(
         id: 'v3',
@@ -63,7 +63,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 198,
         category: 'dance',
         isNew: false,
-        createdAt: DateTime(2026, 12, 19),
+        createdAt: DateTime.now().subtract(const Duration(days: 6)),
       ),
       VideoItem(
         id: 'v4',
@@ -76,7 +76,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 64,
         category: 'gym',
         isNew: false,
-        createdAt: DateTime(2026, 12, 18),
+        createdAt: DateTime.now().subtract(const Duration(days: 7)),
       ),
       VideoItem(
         id: 'v5',
@@ -89,7 +89,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 121,
         category: 'dance',
         isNew: true,
-        createdAt: DateTime(2026, 12, 17),
+        createdAt: DateTime.now().subtract(const Duration(days: 8)),
       ),
       VideoItem(
         id: 'v6',
@@ -102,7 +102,7 @@ List<VideoItem> _videos() => <VideoItem>[
         likes: 52,
         category: 'gym',
         isNew: false,
-        createdAt: DateTime(2026, 12, 16),
+        createdAt: DateTime.now().subtract(const Duration(days: 9)),
       ),
     ];
 
