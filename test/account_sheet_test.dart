@@ -62,7 +62,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.tap(find.text('S').first);
+    await tester.tap(find.byIcon(Icons.person_rounded).first);
     await tester.pumpAndSettle();
 
     expect(find.text('لوحة الأدمن'), findsOneWidget);
