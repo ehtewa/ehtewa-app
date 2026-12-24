@@ -6,83 +6,18 @@ import '../services/content_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/deep_link_service.dart';
-import '../services/storage_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
-import 'subscribe_screen.dart';
+import 'photo_view_screen.dart';
 
 class PhotosScreen extends StatelessWidget {
   final AppUser user;
   const PhotosScreen({super.key, required this.user});
 
   void _open(BuildContext context, PhotoItem p) {
-    final locked = !p.isFree && !user.isSubscriber && !user.isAdmin;
-    if (locked) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => SubscribeScreen(user: user)),
-      );
-      return;
-    }
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext ctx) {
-        return FutureBuilder<String?>(
-          future: _photoUrl(p),
-          builder: (BuildContext c, AsyncSnapshot<String?> snap) {
-            final url = snap.data;
-            return Dialog(
-              backgroundColor: C.card,
-              insetPadding: EdgeInsets.all(16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-              child: SizedBox(
-                height: 460,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-                        child: url == null
-                            ? Center(child: CircularProgressIndicator(color: C.orange))
-                            : AppThumb(url: url, seed: p.id.hashCode, fit: BoxFit.contain),
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () => SharePlus.instance.share(
-                            ShareParams(
-                              text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
-                            ),
-                          ),
-                          icon: const Icon(Icons.share_rounded, size: 18, color: C.orange),
-                          label: Text(tr('شارك'), style: const TextStyle(color: C.orange)),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          child: Text(tr('إغلاق'), style: TextStyle(color: C.orange)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => PhotoViewScreen(user: user, photo: p)),
     );
-  }
-
-  Future<String?> _photoUrl(PhotoItem p) async {
-    if (p.storagePath.isNotEmpty) {
-      try {
-        return await StorageService.signedPhotoUrl(p.storagePath);
-      } catch (_) {
-        return null;
-      }
-    }
-    return ContentService.photoUrl(p.id);
   }
 
   @override

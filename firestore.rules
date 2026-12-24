@@ -13,6 +13,15 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.subscriptionEnd > request.time;
     }
 
+    // أعضاء المحادثة الخاصة (فردين) — والتاني بالنسبة للمستخدم الحالي
+    function dmMembers(dmId) {
+      return get(/databases/$(database)/documents/dms/$(dmId)).data.members;
+    }
+
+    function dmOther(dmId) {
+      return dmMembers(dmId)[0] == request.auth.uid ? dmMembers(dmId)[1] : dmMembers(dmId)[0];
+    }
+
     // بيانات الفيديو — بتتقرا لأي مستخدم داخل، واللينك نفسه في videoLinks
     match /videos/{id} {
       allow read: if request.auth != null;
@@ -139,7 +148,9 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members;
         allow create: if request.auth != null
           && request.resource.data.uid == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members;
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members
+          // الحجب بيمنع الطرف المحجوب إنه يبعت رسايل
+          && !exists(/databases/$(database)/documents/users/$(dmOther(dmId))/blocks/$(request.auth.uid));
         allow update: if false;
         allow delete: if isAdmin();
       }

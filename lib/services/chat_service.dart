@@ -603,6 +603,11 @@ class ChatService {
   }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty && mediaPath.isEmpty) return;
+    // الحجب بيمنع الرسايل في الاتجاهين
+    if (toUid.isNotEmpty) {
+      final bool blocked = await iBlocked(toUid) || await isBlockedBy(toUid);
+      if (blocked) return;
+    }
     final DocumentReference<Map<String, dynamic>> ref = _db.collection('dms').doc(dmId);
     await ref.collection('messages').add(<String, dynamic>{
       'uid': _uid,
@@ -713,6 +718,18 @@ class ChatService {
         .doc(targetUid)
         .snapshots()
         .map((DocumentSnapshot<Map<String, dynamic>> d) => d.exists);
+  }
+
+  /// أنا حاجب المستخدم ده؟
+  static Future<bool> iBlocked(String targetUid) async {
+    if (_uid.isEmpty || targetUid.isEmpty) return false;
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('users').doc(_uid).collection('blocks').doc(targetUid).get();
+      return d.exists;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> isBlockedBy(String targetUid) async {

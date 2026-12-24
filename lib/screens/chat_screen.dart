@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../widgets/chat_media_view.dart';
 import '../widgets/ui.dart';
 import 'dm_screen.dart';
+import 'members_screen.dart';
 
 const List<String> kQuickReplies = <String>[
   'تمام، شكرًا 🙏',
@@ -98,6 +99,14 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                 ),
               const Spacer(),
               Text(t.t('chat'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: tr('الأعضاء'),
+                icon: const Icon(Icons.people_alt_outlined, color: C.muted, size: 21),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => MembersScreen(user: widget.user)),
+                ),
+              ),
             ],
           ),
         ),

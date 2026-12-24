@@ -39,6 +39,7 @@ class _DmScreenState extends State<DmScreen> {
   Timer? _typing;
   bool _sending = false;
   bool _blockedByThem = false;
+  bool _iBlocked = false;
   DateTime _lastMark = DateTime.fromMillisecondsSinceEpoch(0);
 
   void _markReadThrottled() {
@@ -52,6 +53,9 @@ class _DmScreenState extends State<DmScreen> {
   void initState() {
     super.initState();
     ChatService.markDmRead(widget.dmId);
+    ChatService.iBlocked(widget.otherUid).then((bool v) {
+      if (mounted) setState(() => _iBlocked = v);
+    });
     ChatService.isBlockedBy(widget.otherUid).then((bool v) {
       if (mounted) setState(() => _blockedByThem = v);
     });
@@ -348,14 +352,21 @@ class _DmScreenState extends State<DmScreen> {
               ],
             ),
           ),
-          _Composer(
-            controller: _ctrl,
-            sending: _sending,
-            onChanged: _onType,
-            onSend: () => _send(),
-            onAttach: _attach,
-          ),
-          if (_blockedByThem)
+          if (!_iBlocked && !_blockedByThem)
+            _Composer(
+              controller: _ctrl,
+              sending: _sending,
+              onChanged: _onType,
+              onSend: () => _send(),
+              onAttach: _attach,
+            ),
+          if (_iBlocked)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(tr('أنت حاجب المستخدم ده — من القائمة فوق تقدر تلغي الحجب'),
+                  style: const TextStyle(fontSize: 11, color: C.muted)),
+            )
+          else if (_blockedByThem)
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(tr('المستخدم ده مش بيستقبل رسايل منك'), style: const TextStyle(fontSize: 11, color: C.muted)),
