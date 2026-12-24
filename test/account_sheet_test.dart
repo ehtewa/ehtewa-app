@@ -48,7 +48,7 @@ void main() {
 
     final AppUser admin = AppUser(
       uid: kAdminUid,
-      email: kAdminEmail,
+      email: 'admin@example.com',
       subscriptionEnd: DateTime.now().add(const Duration(days: 20)),
     );
 

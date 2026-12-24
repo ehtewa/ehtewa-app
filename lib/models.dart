@@ -116,7 +116,7 @@ class AppUser {
 
   AppUser({required this.uid, required this.email, required this.subscriptionEnd});
 
-  bool get isAdmin => email.toLowerCase() == kAdminEmail;
+  bool get isAdmin => uid == kAdminUid;
   bool get isSubscriber =>
       subscriptionEnd != null && subscriptionEnd!.isAfter(DateTime.now());
   int get daysLeft {
@@ -135,7 +135,6 @@ class AppUser {
   }
 }
 
-const String kAdminEmail = 'solygalal30@gmail.com';
 const String kAdminUid = 'uvE8BHzuTSRL1AlycmGXbcWPkzw1';
 /// الاسم اللي بيظهر بيه حساب الأدمن في الشات.
 const String kAdminDisplayName = 'احتواء';

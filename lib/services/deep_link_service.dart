@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 
-/// استقبال لينكات المشاركة: ehtewa://video/<id> أو https://solygalal30-pixel.github.io/v/?id=<id>
+/// استقبال لينكات المشاركة: ehtewa://video/<id> أو https://ehtewa.github.io/v/?id=<id>
 class DeepLinkService {
-  static const String webBase = 'https://solygalal30-pixel.github.io/v/';
-  static const String pageBase = 'https://solygalal30-pixel.github.io/v/';
+  static const String webBase = 'https://ehtewa.github.io/v/';
+  static const String pageBase = 'https://ehtewa.github.io/v/';
   static const String apkUrl =
-      'https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk';
+      'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
 
   static final StreamController<String> _ids = StreamController<String>.broadcast();
   static Stream<String> get ids => _ids.stream;
@@ -23,7 +23,7 @@ class DeepLinkService {
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
-      'https://solygalal30-pixel.github.io/p/$photoId.html';
+      'https://ehtewa.github.io/p/$photoId.html';
 
   static Future<void> init() async {
     try {

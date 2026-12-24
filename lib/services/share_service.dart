@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// مشاركة التطبيق: لينك التحميل + رسالة يعدّلها الأدمن + كود دعوة شخصي لكل مستخدم.
 class ShareService {
   static const String defaultApkUrl =
-      'https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk';
+      'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
 
   static const String defaultMessage =
       'جرّب تطبيق احتواء — فيديوهات رقص وجيم وصور. حمّل التطبيق من اللينك ده:';

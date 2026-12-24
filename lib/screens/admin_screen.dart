@@ -854,7 +854,7 @@ class _InvitesTabState extends State<_InvitesTab> {
     final int days = int.tryParse(_days.text.trim()) ?? 7;
     setState(() => _creating = true);
     try {
-      final String code = await InviteService.create(days, kAdminEmail);
+      final String code = await InviteService.create(days, 'admin');
       if (mounted) setState(() => _created = code);
     } catch (e) {
       if (mounted) {
