@@ -364,20 +364,26 @@ class ChatService {
   }
 
   /// رياكشن على رسالة في الشات العام (إيموجي، أو فاضي عشان يتشال).
-  static Future<void> setPublicReaction(String messageId, String emoji) async {
+  static Future<void> setPublicReaction(String messageId, String emoji, {String toUid = ''}) async {
     if (_uid.isEmpty) return;
     await _db.collection('publicReads').doc(_uid).set(<String, dynamic>{
       'reactions.$messageId': emoji.isEmpty ? FieldValue.delete() : emoji,
     }, SetOptions(merge: true));
     _namesAt = DateTime.fromMillisecondsSinceEpoch(0);
+    if (emoji.isNotEmpty && toUid.isNotEmpty && toUid != _uid) {
+      unawaited(notifyUser(toUid, 'عمل $emoji على رسالتك', 'reaction'));
+    }
   }
 
   /// رياكشن على رسالة في محادثة خاصة.
-  static Future<void> setDmReaction(String dmId, String messageId, String emoji) async {
+  static Future<void> setDmReaction(String dmId, String messageId, String emoji, {String toUid = ''}) async {
     if (_uid.isEmpty) return;
     await _db.collection('dms').doc(dmId).set(<String, dynamic>{
       'react.$messageId.$_uid': emoji.isEmpty ? FieldValue.delete() : emoji,
     }, SetOptions(merge: true));
+    if (emoji.isNotEmpty && toUid.isNotEmpty && toUid != _uid) {
+      unawaited(notifyUser(toUid, 'عمل $emoji على رسالتك', 'reaction'));
+    }
   }
 
   static final Map<String, String> _nameByUid = <String, String>{};

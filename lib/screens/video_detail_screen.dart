@@ -8,12 +8,14 @@ import 'package:video_player/video_player.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/chat_service.dart';
+import '../services/save_service.dart';
 import '../services/comment_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/content_service.dart';
 import '../services/storage_service.dart';
 import '../services/user_data_service.dart';
 import '../theme.dart';
+import '../widgets/social_actions.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
 
@@ -379,11 +381,27 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
           icon: Icons.share_rounded,
           label: t.t('share'),
           active: false,
-          onTap: () => SharePlus.instance.share(ShareParams(
-            text: '${widget.video.title}\n${DeepLinkService.linkFor(widget.video.id)}',
-          )),
+          onTap: () => showShareSheet(
+            context,
+            widget.video.title,
+            DeepLinkService.linkFor(widget.video.id),
+          ),
         ),
         const SizedBox(width: 8),
+        if (_downloaded)
+          _actionChip(
+            icon: Icons.save_alt_rounded,
+            label: tr('حفظ في المعرض'),
+            active: false,
+            onTap: () async {
+              final File f = await SaveService.videoFileFor(widget.video.id);
+              final bool ok = await SaveService.saveVideoFile(f);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(ok ? tr('اتحفظ في معرض الفيديو') : tr('مقدرتش أحفظه — جرّب تاني'))),
+              );
+            },
+          ),
         if (canDownload)
           _actionChip(
             icon: _downloaded ? Icons.download_done_rounded : Icons.download_rounded,
@@ -504,7 +522,9 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: C.line),
                 ),
-                child: Row(
+                child: GestureDetector(
+                  onLongPress: () => showCommentActions(context, c),
+                  child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CircleAvatar(
@@ -545,6 +565,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                         ),
                       ),
                   ],
+                ),
                 ),
               ),
           ],

@@ -10,6 +10,8 @@ import '../theme.dart';
 import '../widgets/comments_sheet.dart';
 import '../services/comment_service.dart';
 import '../services/photo_social.dart';
+import '../services/save_service.dart';
+import '../widgets/social_actions.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
 
@@ -28,6 +30,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
   PhotoItem? _photo;
   String? _url;
   bool _loading = true;
+  bool _saving = false;
 
   bool get _locked {
     final PhotoItem? p = _photo;
@@ -129,11 +132,28 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
               },
             ),
             TextButton.icon(
-              onPressed: () => SharePlus.instance.share(
-                ShareParams(text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}'),
-              ),
+              onPressed: () => showShareSheet(context, tr('صورة من احتواء'), DeepLinkService.photoLinkFor(p.id)),
               icon: const Icon(Icons.share_rounded, size: 19, color: C.muted),
               label: Text(tr('مشاركة'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
+            ),
+            TextButton.icon(
+              onPressed: _saving
+                  ? null
+                  : () async {
+                      final String? url = _url;
+                      if (url == null || url.isEmpty) return;
+                      setState(() => _saving = true);
+                      final bool ok = await SaveService.saveImageUrl(url);
+                      if (!mounted) return;
+                      setState(() => _saving = false);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(ok ? tr('اتحفظت في معرض الصور') : tr('مقدرتش أحفظها — جرّب تاني'))),
+                      );
+                    },
+              icon: _saving
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: C.muted))
+                  : const Icon(Icons.download_rounded, size: 19, color: C.muted),
+              label: Text(tr('حفظ'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
             ),
           ],
         ),

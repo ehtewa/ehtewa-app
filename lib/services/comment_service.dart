@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models.dart';
+import 'chat_service.dart';
 
 class CommentItem {
   final String id;
@@ -47,6 +51,22 @@ class CommentItem {
 class CommentService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
+  static Set<String> _blocked = <String>{};
+  static DateTime _blockedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static Future<Set<String>> _blockedOnce() async {
+    if (DateTime.now().difference(_blockedAt).inSeconds < 30) return _blocked;
+    final String uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return _blocked;
+    try {
+      final QuerySnapshot<Map<String, dynamic>> b =
+          await _db.collection('users').doc(uid).collection('blocks').get();
+      _blocked = b.docs.map((QueryDocumentSnapshot<Map<String, dynamic>> d) => d.id).toSet();
+      _blockedAt = DateTime.now();
+    } catch (_) {}
+    return _blocked;
+  }
+
   static Stream<List<CommentItem>> comments(String videoId) {
     return _db
         .collection('videos')
@@ -55,7 +75,13 @@ class CommentService {
         .orderBy('createdAt', descending: true)
         .limit(200)
         .snapshots()
-        .map((s) => s.docs.map(CommentItem.fromDoc).toList());
+        .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
+      final Set<String> blocked = await _blockedOnce();
+      return s.docs
+          .map(CommentItem.fromDoc)
+          .where((CommentItem c) => c.uid.isEmpty || !blocked.contains(c.uid))
+          .toList();
+    });
   }
 
   static Future<void> add(String videoId, String uid, String email, String text, {String name = ''}) async {
@@ -71,6 +97,9 @@ class CommentService {
     try {
       await _db.collection('videos').doc(videoId).update({'commentCount': FieldValue.increment(1)});
     } catch (_) {}
+    if (uid != kAdminUid) {
+      unawaited(ChatService.notifyUser(kAdminUid, 'علّق على فيديو: $trimmed', 'comment'));
+    }
   }
 
   static Future<void> delete(String videoId, String commentId) async {

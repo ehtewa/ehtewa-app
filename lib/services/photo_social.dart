@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models.dart';
+import 'chat_service.dart';
+
 /// لايكات الصور — بتتخزن في نفس مجموعة likes اللي الفيديوهات بتستخدمها.
 class PhotoSocial {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -30,6 +33,9 @@ class PhotoSocial {
         'videoId': photoId,
         'createdAt': FieldValue.serverTimestamp(),
       });
+      if (uid != kAdminUid) {
+        ChatService.notifyUser(kAdminUid, 'عمل لايك على صورة', 'like');
+      }
     } else {
       await ref.delete();
     }

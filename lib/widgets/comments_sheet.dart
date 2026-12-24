@@ -5,6 +5,7 @@ import '../models.dart';
 import '../services/chat_service.dart';
 import '../services/comment_service.dart';
 import '../theme.dart';
+import 'social_actions.dart';
 
 /// شيت التعليقات — بيستخدم للصور (ولأي حاجة ليها تعليقات).
 class CommentsSheet extends StatefulWidget {
@@ -76,7 +77,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       itemCount: list.length,
                       itemBuilder: (BuildContext c, int i) {
                         final CommentItem cm = list[i];
-                        return Padding(
+                        return GestureDetector(
+                          onLongPress: () => showCommentActions(context, cm),
+                          child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 7),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,6 +105,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                 ),
                               ),
                             ],
+                          ),
                           ),
                         );
                       },

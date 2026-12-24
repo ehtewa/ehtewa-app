@@ -276,7 +276,7 @@ class _PublicChatState extends State<_PublicChat> {
       } else if (action.startsWith('r:')) {
         final String emoji = action.substring(2);
         final String mine = m.reactions[widget.user.uid] ?? '';
-        await ChatService.setPublicReaction(m.id, mine == emoji ? '' : emoji);
+        await ChatService.setPublicReaction(m.id, mine == emoji ? '' : emoji, toUid: m.uid);
       }
     } catch (_) {}
   }

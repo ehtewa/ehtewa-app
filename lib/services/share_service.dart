@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// مشاركة التطبيق: لينك التحميل + رسالة يعدّلها الأدمن + كود دعوة شخصي لكل مستخدم.
 class ShareService {
@@ -33,6 +34,26 @@ class ShareService {
   static String message(Map<String, dynamic> cfg) {
     final v = (cfg['shareMessage'] ?? '') as String;
     return v.trim().isEmpty ? defaultMessage : v.trim();
+  }
+
+  /// مشاركة على واتساب مباشرة.
+  static Future<void> toWhatsApp(String text) async {
+    try {
+      await launchUrl(
+        Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+  }
+
+  /// مشاركة على فيسبوك مباشرة.
+  static Future<void> toFacebook(String link) async {
+    try {
+      await launchUrl(
+        Uri.parse('https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(link)}'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
   }
 
   /// كود الدعوة الشخصي: مشتق من الـuid، ومسجّل في referrals عشان السيرفر يعرف صاحبه.

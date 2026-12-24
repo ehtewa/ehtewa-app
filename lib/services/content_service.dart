@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'chat_service.dart';
 import 'net.dart';
 
 import '../models.dart';
@@ -103,6 +106,9 @@ class ContentService {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await videoRef.update(<String, dynamic>{'likes': FieldValue.increment(1)});
+      if (uid != kAdminUid) {
+        unawaited(ChatService.notifyUser(kAdminUid, 'عمل لايك على فيديو', 'like'));
+      }
     } else {
       await likeRef.delete();
       await videoRef.update(<String, dynamic>{'likes': FieldValue.increment(-1)});

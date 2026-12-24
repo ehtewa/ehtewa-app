@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models.dart';
 import 'chat_service.dart';
@@ -43,6 +44,33 @@ class AuthService {
       'name': name,
       'email': cleanEmail,
     }, SetOptions(merge: true)).catchError((Object _) {});
+  }
+
+  /// تسجيل الدخول بحساب جوجل.
+  static Future<bool> signInWithGoogle() async {
+    final GoogleSignIn gsi = GoogleSignIn.instance;
+    try {
+      await gsi.initialize();
+    } catch (_) {}
+    final GoogleSignInAccount? acc = await gsi.authenticate();
+    if (acc == null) return false;
+    final String? idToken = acc.authentication.idToken;
+    if (idToken == null) return false;
+    final OAuthCredential cred = GoogleAuthProvider.credential(idToken: idToken);
+    final UserCredential uc = await _auth.signInWithCredential(cred);
+    final User? u = uc.user;
+    if (u == null) return false;
+    final String name = (u.displayName ?? '').trim();
+    await _db.collection('users').doc(u.uid).set(<String, dynamic>{
+      'email': (u.email ?? '').toLowerCase(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'subscriptionEnd': null,
+    }, SetOptions(merge: true));
+    await _db.collection('publicReads').doc(u.uid).set(<String, dynamic>{
+      'name': name.isNotEmpty ? name : ChatMsg.defaultNameFor(u.uid),
+      'email': (u.email ?? '').toLowerCase(),
+    }, SetOptions(merge: true)).catchError((Object _) {});
+    return true;
   }
 
   static Future<void> signOut() async {

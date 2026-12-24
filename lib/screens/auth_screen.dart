@@ -16,6 +16,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _signUp = false;
+  bool _googleBusy = false;
   bool _loading = false;
   String? _error;
 
@@ -124,6 +125,27 @@ class _AuthScreenState extends State<AuthScreen> {
                 label: _signUp ? tr('إنشاء الحساب') : tr('دخول'),
                 loading: _loading,
                 onPressed: _submit,
+              ),
+              SizedBox(height: 12),
+              GhostButton(
+                label: tr('الدخول بحساب جوجل'),
+                icon: Icons.g_mobiledata_rounded,
+                onPressed: _googleBusy
+                    ? null
+                    : () async {
+                        setState(() {
+                          _googleBusy = true;
+                          _error = null;
+                        });
+                        try {
+                          final bool ok = await AuthService.signInWithGoogle();
+                          if (!ok && mounted) setState(() => _error = tr('مكتملش الدخول بجوجل — جرّب تاني'));
+                        } catch (e) {
+                          if (mounted) setState(() => _error = AuthService.errorText(e));
+                        } finally {
+                          if (mounted) setState(() => _googleBusy = false);
+                        }
+                      },
               ),
               SizedBox(height: 14),
               Center(
