@@ -264,6 +264,9 @@ class UploadService {
       'storagePath': path,
       'bucket': 'photos',
     });
+    try {
+      await StorageService.refreshPhotoPage(docId);
+    } catch (_) {}
     onStage?.call('done');
     return docId;
   }

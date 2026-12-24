@@ -89,6 +89,23 @@ class StorageService {
     if (res.statusCode >= 300) throw Exception('notify ${res.statusCode}: ${res.body}');
   }
 
+  static const String photoPageFunction = '$supabaseUrl/functions/v1/photo-page';
+
+  /// تنبيه السيرفر إن صفحة مشاركة الصورة محتاجة تتولد فورًا (بدون إشعار).
+  static Future<void> refreshPhotoPage(String photoId) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final idToken = await user.getIdToken(true);
+    final res = await http
+        .post(
+          Uri.parse(photoPageFunction),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'id': photoId, 'idToken': idToken}),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (res.statusCode >= 300) throw Exception('photo-page ${res.statusCode}: ${res.body}');
+  }
+
   static const String adminStorageFunction = '$supabaseUrl/functions/v1/admin-storage';
 
   /// حذف ملف من التخزين (أدمن بس).
