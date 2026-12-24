@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/deep_link_service.dart';
 import '../services/storage_service.dart';
+import '../services/chat_service.dart';
 import '../theme.dart';
 
 class LogoMark extends StatelessWidget {
@@ -496,6 +497,37 @@ class ClearThumb extends StatelessWidget {
           return AppThumb(url: video.thumb, seed: video.id.hashCode);
         }
         return AppThumb(url: url, seed: video.id.hashCode);
+      },
+    );
+  }
+}
+
+
+/// اسم المستخدم (مش الإيميل) — بيجيب الاسم من مستند المستخدم.
+class UserName extends StatelessWidget {
+  final String uid;
+  final double fontSize;
+  final FontWeight fontWeight;
+  final Color? color;
+  const UserName({
+    super.key,
+    required this.uid,
+    this.fontSize = 13,
+    this.fontWeight = FontWeight.w600,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: ChatService.nameForUid(uid),
+      builder: (BuildContext c, AsyncSnapshot<String> snap) {
+        return Text(
+          snap.data ?? '...',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color),
+        );
       },
     );
   }

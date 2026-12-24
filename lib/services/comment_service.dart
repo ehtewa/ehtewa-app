@@ -1,9 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models.dart';
+
 class CommentItem {
   final String id;
   final String uid;
   final String email;
+  final String displayNameRaw;
   final String text;
   final DateTime? createdAt;
 
@@ -11,6 +14,7 @@ class CommentItem {
     required this.id,
     required this.uid,
     required this.email,
+    this.displayNameRaw = '',
     required this.text,
     required this.createdAt,
   });
@@ -21,14 +25,22 @@ class CommentItem {
       id: doc.id,
       uid: (d['uid'] ?? '') as String,
       email: (d['email'] ?? '') as String,
+      displayNameRaw: (d['name'] ?? '').toString(),
       text: (d['text'] ?? '') as String,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
 
+  /// الاسم اللي بيتعرض — مش الإيميل أبدًا.
   String get name {
-    final at = email.indexOf('@');
-    return at > 0 ? email.substring(0, at) : email;
+    if (displayNameRaw.trim().isNotEmpty) return displayNameRaw.trim();
+    if (uid == kAdminUid) return kAdminDisplayName;
+    if (uid.isEmpty) return 'مستخدم';
+    int h = 0;
+    for (final int c in uid.codeUnits) {
+      h = (h * 31 + c) % 9000;
+    }
+    return 'مستخدم ${h + 1000}';
   }
 }
 
@@ -46,12 +58,13 @@ class CommentService {
         .map((s) => s.docs.map(CommentItem.fromDoc).toList());
   }
 
-  static Future<void> add(String videoId, String uid, String email, String text) async {
+  static Future<void> add(String videoId, String uid, String email, String text, {String name = ''}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     await _db.collection('videos').doc(videoId).collection('comments').add({
       'uid': uid,
       'email': email,
+      'name': name,
       'text': trimmed,
       'createdAt': FieldValue.serverTimestamp(),
     });

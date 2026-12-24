@@ -451,7 +451,7 @@ class _PaymentsTab extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(p.email, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          child: UserName(uid: p.uid, fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                         Badge3D(
                           label: p.status == 'pending'
@@ -579,7 +579,7 @@ class _MessagesTab extends StatelessWidget {
                 );
               },
               leading: const CircleAvatar(backgroundColor: C.card2, child: Icon(Icons.person, color: C.orange, size: 18)),
-              title: Text(t.email, style: const TextStyle(fontSize: 13)),
+              title: UserName(uid: t.uid, fontSize: 13),
               subtitle: Text(
                 t.lastMessage,
                 maxLines: 1,
@@ -641,7 +641,7 @@ class _AdminChatScreenState extends State<_AdminChatScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: C.bg,
-        title: Text(widget.thread.email, style: const TextStyle(fontSize: 14)),
+        title: UserName(uid: widget.thread.uid, fontSize: 14),
       ),
       body: Column(
         children: [
@@ -1411,7 +1411,7 @@ class _UsersTabState extends State<UsersTab> {
                       radius: 16,
                       backgroundColor: C.card2,
                       child: Text(
-                        u.email.isEmpty ? '?' : u.email.substring(0, 1).toUpperCase(),
+                        '?',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: C.orange),
                       ),
                     ),
@@ -1420,12 +1420,7 @@ class _UsersTabState extends State<UsersTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            u.email.isEmpty ? u.uid : u.email,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
+                          UserName(uid: u.uid, fontSize: 13),
                           const SizedBox(height: 2),
                           Text(userDateLabel(u.createdAt), style: const TextStyle(fontSize: 11, color: C.muted)),
                         ],

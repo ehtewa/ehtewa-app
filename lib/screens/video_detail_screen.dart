@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/chat_service.dart';
 import '../services/comment_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/content_service.dart';
@@ -187,7 +188,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await CommentService.add(widget.video.id, widget.user.uid, widget.user.email, text);
+      final String nm = await ChatService.myName();
+      await CommentService.add(widget.video.id, widget.user.uid, widget.user.email, text, name: nm);
       _commentCtrl.clear();
     } catch (_) {
       if (mounted) {

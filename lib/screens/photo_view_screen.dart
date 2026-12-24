@@ -7,6 +7,9 @@ import '../services/content_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
+import '../widgets/comments_sheet.dart';
+import '../services/comment_service.dart';
+import '../services/photo_social.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
 
@@ -66,6 +69,76 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
       _url = url;
       _loading = false;
     });
+  }
+
+  Widget _socialBar(PhotoItem p) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: <Widget>[
+            StreamBuilder<bool>(
+              stream: PhotoSocial.liked(p.id, widget.user.uid),
+              builder: (BuildContext c, AsyncSnapshot<bool> snap) {
+                final bool liked = snap.data ?? false;
+                return StreamBuilder<int>(
+                  stream: PhotoSocial.likeCount(p.id),
+                  builder: (BuildContext c2, AsyncSnapshot<int> cnt) {
+                    return TextButton.icon(
+                      onPressed: () async {
+                        try {
+                          await PhotoSocial.setLike(p.id, widget.user.uid, !liked);
+                        } catch (_) {}
+                      },
+                      icon: Icon(
+                        liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        size: 20,
+                        color: liked ? C.orange : C.muted,
+                      ),
+                      label: Text(
+                        (cnt.data ?? 0) > 0 ? '${cnt.data}' : tr('إعجاب'),
+                        style: TextStyle(fontSize: 12.5, color: liked ? C.orange : C.muted),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+            StreamBuilder<List<CommentItem>>(
+              stream: CommentService.comments(p.id),
+              builder: (BuildContext c, AsyncSnapshot<List<CommentItem>> snap) {
+                final int n = (snap.data ?? const <CommentItem>[]).length;
+                return TextButton.icon(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    backgroundColor: C.card,
+                    isScrollControlled: true,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                    ),
+                    builder: (_) => CommentsSheet(itemId: p.id, user: widget.user),
+                  ),
+                  icon: const Icon(Icons.mode_comment_outlined, size: 19, color: C.muted),
+                  label: Text(
+                    n > 0 ? '$n' : tr('تعليقات'),
+                    style: const TextStyle(fontSize: 12.5, color: C.muted),
+                  ),
+                );
+              },
+            ),
+            TextButton.icon(
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}'),
+              ),
+              icon: const Icon(Icons.share_rounded, size: 19, color: C.muted),
+              label: Text(tr('مشاركة'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -136,6 +209,16 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
                               ),
                       ),
                     ),
+                    if (!_locked && p.title.trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                        child: Text(
+                          p.title.trim(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.text),
+                        ),
+                      ),
+                    if (!_locked) _socialBar(p),
                   ],
                 ),
     );

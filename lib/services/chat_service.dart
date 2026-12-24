@@ -214,24 +214,81 @@ class ChatService {
 
   // ---------------- الشات العام ----------------
 
+  static Map<String, String> _namesFrom(QuerySnapshot<Map<String, dynamic>>? reads) {
+    final Map<String, String> names = <String, String>{};
+    if (reads == null) return names;
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> d in reads.docs) {
+      final String n = (d.data()['name'] ?? '').toString().trim();
+      if (n.isNotEmpty) names[d.id] = n;
+    }
+    return names;
+  }
+
+  static Map<String, Map<String, String>> _reactsFrom(QuerySnapshot<Map<String, dynamic>>? reads) {
+    final Map<String, Map<String, String>> out = <String, Map<String, String>>{};
+    if (reads == null) return out;
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> d in reads.docs) {
+      final Object? r = d.data()['reactions'];
+      if (r is Map) {
+        for (final MapEntry<Object?, Object?> e in r.entries) {
+          final String emoji = (e.value ?? '').toString();
+          if (emoji.isEmpty) continue;
+          out.putIfAbsent(e.key.toString(), () => <String, String>{})[d.id] = emoji;
+        }
+      }
+    }
+    return out;
+  }
+
+  static HiddenMsgs _myHiddenFrom(QuerySnapshot<Map<String, dynamic>>? reads) {
+    if (reads == null) return const HiddenMsgs();
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> d in reads.docs) {
+      if (d.id == _uid) return HiddenMsgs.fromMap(d.data());
+    }
+    return const HiddenMsgs();
+  }
+
+  /// الشات العام: بيتحدث مع الرسائل الجديدة **ومع أي رياكشن أو مسح**.
   static Stream<List<ChatMsg>> publicMessages() {
-    return _db
-        .collection('publicMessages')
-        .orderBy('createdAt', descending: true)
-        .limit(150)
-        .snapshots()
-        .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
-      final Map<String, String> names = await _namesOnce();
-      final HiddenMsgs hidden = await _publicHidden();
-      return s.docs
+    final StreamController<List<ChatMsg>> out = StreamController<List<ChatMsg>>();
+    QuerySnapshot<Map<String, dynamic>>? msgs;
+    QuerySnapshot<Map<String, dynamic>>? reads;
+
+    void emit() {
+      if (out.isClosed || msgs == null || reads == null) return;
+      final Map<String, String> names = _namesFrom(reads);
+      final Map<String, Map<String, String>> reacts = _reactsFrom(reads);
+      final HiddenMsgs hidden = _myHiddenFrom(reads);
+      final List<ChatMsg> list = msgs!.docs
           .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => ChatMsg.fromDoc(d)
               .withName(names[(d.data()['uid'] ?? '').toString()])
-              .withReactions(_reactCache[d.id] ?? const <String, String>{}))
+              .withReactions(reacts[d.id] ?? const <String, String>{}))
           .where((ChatMsg m) => !hidden.hides(m))
           .toList()
           .reversed
           .toList();
-    });
+      out.add(list);
+    }
+
+    final StreamSubscription<QuerySnapshot<Map<String, dynamic>>> a = _db
+        .collection('publicMessages')
+        .orderBy('createdAt', descending: true)
+        .limit(150)
+        .snapshots()
+        .listen((QuerySnapshot<Map<String, dynamic>> s) {
+      msgs = s;
+      emit();
+    }, onError: out.addError);
+    final StreamSubscription<QuerySnapshot<Map<String, dynamic>>> b =
+        _db.collection('publicReads').limit(300).snapshots().listen((QuerySnapshot<Map<String, dynamic>> s) {
+      reads = s;
+      emit();
+    }, onError: out.addError);
+    out.onCancel = () async {
+      await a.cancel();
+      await b.cancel();
+    };
+    return out.stream;
   }
 
   static Future<void> sendPublic({
@@ -321,6 +378,23 @@ class ChatService {
     await _db.collection('dms').doc(dmId).set(<String, dynamic>{
       'react.$messageId.$_uid': emoji.isEmpty ? FieldValue.delete() : emoji,
     }, SetOptions(merge: true));
+  }
+
+  static final Map<String, String> _nameByUid = <String, String>{};
+
+  /// اسم أي مستخدم من الـuid — من غير ما يبان إيميله.
+  static Future<String> nameForUid(String uid) async {
+    if (uid.isEmpty) return 'مستخدم';
+    final String? cached = _nameByUid[uid];
+    if (cached != null) return cached;
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('publicReads').doc(uid).get();
+      final String n = ((d.data() ?? <String, dynamic>{})['name'] ?? '').toString().trim();
+      if (n.isNotEmpty) return _nameByUid[uid] = n;
+    } catch (_) {}
+    if (uid == kAdminUid) return _nameByUid[uid] = kAdminDisplayName;
+    return _nameByUid[uid] = ChatMsg.defaultNameFor(uid);
   }
 
   /// مسح رسالة من الشات العام عندي أنا بس.
@@ -446,18 +520,34 @@ class ChatService {
   }
 
   static Stream<List<ChatMsg>> dmMessages(String dmId) {
-    return _db
-        .collection('dms')
-        .doc(dmId)
-        .collection('messages')
-        .orderBy('createdAt', descending: true)
-        .limit(200)
-        .snapshots()
-        .asyncMap((QuerySnapshot<Map<String, dynamic>> s) async {
-      final Map<String, String> names = await _namesOnce();
-      final HiddenMsgs hidden = await _dmHidden(dmId);
-      final Map<String, Map<String, String>> reacts = await _dmReactions(dmId);
-      return s.docs
+    final StreamController<List<ChatMsg>> out = StreamController<List<ChatMsg>>();
+    QuerySnapshot<Map<String, dynamic>>? msgs;
+    DocumentSnapshot<Map<String, dynamic>>? thread;
+    QuerySnapshot<Map<String, dynamic>>? reads;
+
+    void emit() {
+      if (out.isClosed || msgs == null || thread == null || reads == null) return;
+      final Map<String, String> names = _namesFrom(reads);
+      final Map<String, dynamic> data = thread!.data() ?? <String, dynamic>{};
+      final Map<String, dynamic> ids = (data['hiddenIds'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      final Map<String, dynamic> since = (data['hiddenSince'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      final Map<String, dynamic> rawReact = (data['react'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+      final HiddenMsgs hidden = HiddenMsgs.fromMap(<String, dynamic>{
+        'hiddenIds': ids[_uid] ?? <String>[],
+        'hiddenSince': since[_uid],
+      });
+      final Map<String, Map<String, String>> reacts = <String, Map<String, String>>{};
+      rawReact.forEach((String msgId, Object? v) {
+        if (v is Map) {
+          final Map<String, String> m = <String, String>{};
+          v.forEach((Object? uid, Object? e) {
+            final String emoji = (e ?? '').toString();
+            if (emoji.isNotEmpty) m[uid.toString()] = emoji;
+          });
+          if (m.isNotEmpty) reacts[msgId] = m;
+        }
+      });
+      final List<ChatMsg> list = msgs!.docs
           .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => ChatMsg.fromDoc(d)
               .withName(names[(d.data()['uid'] ?? '').toString()])
               .withReactions(reacts[d.id] ?? const <String, String>{}))
@@ -465,7 +555,36 @@ class ChatService {
           .toList()
           .reversed
           .toList();
-    });
+      out.add(list);
+    }
+
+    final StreamSubscription<QuerySnapshot<Map<String, dynamic>>> a = _db
+        .collection('dms')
+        .doc(dmId)
+        .collection('messages')
+        .orderBy('createdAt', descending: true)
+        .limit(200)
+        .snapshots()
+        .listen((QuerySnapshot<Map<String, dynamic>> s) {
+      msgs = s;
+      emit();
+    }, onError: out.addError);
+    final StreamSubscription<DocumentSnapshot<Map<String, dynamic>>> b =
+        _db.collection('dms').doc(dmId).snapshots().listen((DocumentSnapshot<Map<String, dynamic>> s) {
+      thread = s;
+      emit();
+    }, onError: out.addError);
+    final StreamSubscription<QuerySnapshot<Map<String, dynamic>>> c =
+        _db.collection('publicReads').limit(300).snapshots().listen((QuerySnapshot<Map<String, dynamic>> s) {
+      reads = s;
+      emit();
+    }, onError: out.addError);
+    out.onCancel = () async {
+      await a.cancel();
+      await b.cancel();
+      await c.cancel();
+    };
+    return out.stream;
   }
 
   static Future<void> sendDm(

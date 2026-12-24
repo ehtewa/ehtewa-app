@@ -353,10 +353,7 @@ class HomeScreen extends StatelessWidget {
                           border: Border.all(color: C.line),
                         ),
                         child: Center(
-                          child: Text(
-                            user.email.isEmpty ? tr('؟') : user.email.substring(0, 1).toUpperCase(),
-                            style: TextStyle(color: C.orange, fontWeight: FontWeight.w700, fontSize: 16),
-                          ),
+                          child: const Icon(Icons.person_rounded, color: C.orange, size: 20),
                         ),
                       ),
                     ),
