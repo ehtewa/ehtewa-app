@@ -22,7 +22,7 @@ if 'photoLinkFor' not in s:
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
-      'https://solygalal30-pixel.github.io/p/$photoId.html';""")
+      'https://ehtewa.github.io/p/$photoId.html';""")
     s = s.replace("""  static void _handle(Uri uri) {
     String? id;
     if (uri.scheme == 'ehtewa' && uri.host == 'video') {

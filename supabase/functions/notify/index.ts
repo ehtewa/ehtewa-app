@@ -75,7 +75,8 @@ Deno.serve(async (req) => {
     const vd = await vr.json();
     const user = vd.users && vd.users[0];
     if (!user) return json({ error: 'bad_token' }, 401);
-    if ((user.email || '').toLowerCase() !== 'solygalal30@gmail.com') {
+    const adminEmail = (Deno.env.get('ADMIN_EMAIL') || '').toLowerCase();
+    if (!adminEmail || (user.email || '').toLowerCase() !== adminEmail) {
       return json({ error: 'not_admin' }, 403);
     }
 
@@ -100,7 +101,7 @@ Deno.serve(async (req) => {
     try {
       const ghToken = Deno.env.get('GITHUB_TOKEN');
       if (ghToken) {
-        await fetch('https://api.github.com/repos/solygalal30-pixel/solygalal30-pixel.github.io/dispatches', {
+        await fetch('https://api.github.com/repos/ehtewa/ehtewa.github.io/dispatches', {
           method: 'POST',
           headers: {
             Authorization: 'Bearer ' + ghToken,

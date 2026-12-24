@@ -25,7 +25,7 @@ void main() {
       recent: <UserRow>[
         UserRow(
             uid: 'u1',
-            email: 'solygalal30@gmail.com',
+            email: 'admin@example.com',
             createdAt: DateTime(2026, 12, 22, 23, 6),
             subscriptionEnd: DateTime(2026, 12, 29, 19, 10)),
         UserRow(uid: 'u2', email: 'mfree105@gmail.com', createdAt: DateTime(2026, 12, 22, 22, 41)),

@@ -4,7 +4,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'solygalal30@gmail.com';
+        && request.auth.uid == 'uvE8BHzuTSRL1AlycmGXbcWPkzw1';
     }
 
     function isSub() {

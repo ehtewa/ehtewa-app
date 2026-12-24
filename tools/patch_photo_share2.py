@@ -112,10 +112,10 @@ if 'android:host="photo"' not in s:
 """                <data android:scheme="ehtewa" android:host="video"/>
                 <data android:scheme="ehtewa" android:host="photo"/>
             </intent-filter>""")
-    s = s.replace("""                <data android:scheme="https" android:host="solygalal30-pixel.github.io" android:pathPrefix="/v"/>
+    s = s.replace("""                <data android:scheme="https" android:host="ehtewa.github.io" android:pathPrefix="/v"/>
             </intent-filter>""",
-"""                <data android:scheme="https" android:host="solygalal30-pixel.github.io" android:pathPrefix="/v"/>
-                <data android:scheme="https" android:host="solygalal30-pixel.github.io" android:pathPrefix="/p"/>
+"""                <data android:scheme="https" android:host="ehtewa.github.io" android:pathPrefix="/v"/>
+                <data android:scheme="https" android:host="ehtewa.github.io" android:pathPrefix="/p"/>
             </intent-filter>""")
     open(p, 'w').write(s)
     print('manifest ok')

@@ -32,7 +32,8 @@ Deno.serve(async (req) => {
     const vd = await vr.json();
     const user = vd.users && vd.users[0];
     if (!user) return json({ error: 'bad_token' }, 401);
-    if ((user.email || '').toLowerCase() !== 'solygalal30@gmail.com') {
+    const adminEmail = (Deno.env.get('ADMIN_EMAIL') || '').toLowerCase();
+    if (!adminEmail || (user.email || '').toLowerCase() !== adminEmail) {
       return json({ error: 'not_admin' }, 403);
     }
 

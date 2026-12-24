@@ -9,7 +9,7 @@ const cors = {
 };
 
 const APK_URL =
-  'https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk';
+  'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
 
 function esc(s: string) {
   return String(s || '')

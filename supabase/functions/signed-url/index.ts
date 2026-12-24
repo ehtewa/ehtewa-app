@@ -109,7 +109,8 @@ Deno.serve(async (req) => {
     );
     const fd = fr.ok ? await fr.json() : {};
     const until = fd && fd.fields && fd.fields.subscriptionEnd && fd.fields.subscriptionEnd.timestampValue;
-    const isAdmin = (user.email || '').toLowerCase() === 'solygalal30@gmail.com';
+    const adminEmail = (Deno.env.get('ADMIN_EMAIL') || '').toLowerCase();
+    const isAdmin = !!adminEmail && (user.email || '').toLowerCase() === adminEmail;
     const active = isAdmin || (until && new Date(until).getTime() > Date.now());
     if (!active) {
       // الفيديوهات المجانية مفتوحة لأي مستخدم مسجّل، حتى لو مش مشترك.
