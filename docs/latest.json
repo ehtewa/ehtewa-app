@@ -1,11 +1,9 @@
 {
-  "size": 64888001,
-  "sha256": "ae8e1f31cc861e85fcb68d00a0ca2654fd77df43415fee738f3272df7502f619",
-  "sha": "ef0b9d7",
-  "builtAt": "2026-12-26T18:53:13.588401+00:00",
-  "download": "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk",
-  "version": "1.0.2",
-  "build": 3,
+  "size": 64904389,
+  "sha256": "3d1ed70f0bad38851bb3cd5e9131c1ec2b08c2caac60435a289a0d3b2ee6852f",
+  "sha": "01d5daf",
+  "builtAt": "2026-12-26T19:15:46.832736+00:00",
+  "download": "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-1.0.3-4.apk",
   "notes": [
     "إشعارات جوه التطبيق: جرس بعدّاد، والأدمن بيشوف كل الإشعارات والمستخدم بيشوف اللي يخصه",
     "تبويب تعليقات للأدمن: اسم صاحب التعليق والفيديو وزر حذف وعلامة «جديد»",
@@ -13,5 +11,8 @@
     "اختيار «مجاني / للمشتركين» عند رفع أي منشور، وعلامة على الكارت",
     "تحديث التطبيق من جوه نفسه: بانر «فيه نسخة جديدة» وزرار تحديث",
     "صفحات مشاركة حقيقية للفيديو والصورة"
-  ]
+  ],
+  "asset": "app-1.0.3-4.apk",
+  "version": "1.0.3",
+  "build": 4
 }
