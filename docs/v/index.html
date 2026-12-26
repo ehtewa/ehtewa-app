@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فيديو على احتواء</title>
+<meta property="og:title" content="فيديو على احتواء">
+<meta property="og:description" content="افتح الفيديو جوه تطبيق احتواء.">
+<meta property="og:type" content="video.other">
+<link rel="icon" href="../icon.png">
+<style>
+  @font-face{font-family:Cairo;src:url(../fonts/Cairo-700.ttf) format("truetype");font-weight:700;font-display:swap}
+  @font-face{font-family:Cairo;src:url(../fonts/Cairo-400.ttf) format("truetype");font-weight:400;font-display:swap}
+  :root{--bg:#0a0a0c;--card:#141418;--orange:#ff4b2b;--text:#f7f7f8;--muted:#8b8b93;--line:#26262c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,Tahoma,sans-serif;
+       display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;text-align:center}
+  .thumb{width:100%;aspect-ratio:1;object-fit:cover;background:linear-gradient(135deg,#1c1c22,#2a1a16);display:block}
+  .body{padding:18px 18px 22px}
+  h1{font-size:19px;margin:6px 0 6px;font-weight:700}
+  p{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.7}
+  .btn{display:block;width:100%;padding:15px;border-radius:14px;background:var(--orange);color:#fff;font-weight:700;
+       font-size:16px;text-decoration:none;margin-bottom:10px}
+  .btn2{background:transparent;border:1px solid var(--line);color:var(--text);font-size:14px;padding:13px}
+  .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+  .name{font-weight:700;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="thumb" id="thumb" alt="">
+  <div class="body">
+    <div class="brand"><span class="dot"></span><span class="name">احتواء</span></div>
+    <h1>فيديو على احتواء</h1>
+    <p>افتح التطبيق عشان تشوف الفيديو وتعلّق عليه. لو التطبيق مش متثبت عندك، حمّله من اللينك التاني.</p>
+    <a class="btn" id="open" href="#">افتح في التطبيق</a>
+    <a class="btn btn2" href="../">حمّل التطبيق</a>
+  </div>
+</div>
+<script>
+  var id = new URLSearchParams(location.search).get('id') || '';
+  var thumb = document.getElementById('thumb');
+  var open = document.getElementById('open');
+  var base = 'https://cilnxrycztmjzqypynmu.supabase.co/storage/v1/object/public/thumbs/';
+  if (id) {
+    thumb.src = base + encodeURIComponent(id) + '.jpg';
+    thumb.onerror = function(){ thumb.style.visibility = 'hidden'; };
+    var deep = 'ehtewa://video/' + encodeURIComponent(id);
+    open.href = deep;
+    document.querySelector('meta[property="og:image"]') ||
+      document.head.appendChild(Object.assign(document.createElement('meta'),
+        {property:'og:image', content: base + encodeURIComponent(id) + '.jpg'}));
+    if (/android|iphone|ipad/i.test(navigator.userAgent)) {
+      setTimeout(function(){ location.href = deep; }, 350);
+    }
+  } else {
+    thumb.style.display = 'none';
+  }
+</script>
+</body>
+</html>

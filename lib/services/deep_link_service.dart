@@ -4,8 +4,8 @@ import 'package:app_links/app_links.dart';
 
 /// استقبال لينكات المشاركة: ehtewa://video/<id> أو https://ehtewa.github.io/v/?id=<id>
 class DeepLinkService {
-  static const String webBase = 'https://ehtewa.github.io/v/';
-  static const String pageBase = 'https://ehtewa.github.io/v/';
+  static const String webBase = 'https://ehtewa.github.io/ehtewa-app/v/';
+  static const String pageBase = 'https://ehtewa.github.io/ehtewa-app/v/';
   static const String apkUrl =
       'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
 
@@ -19,11 +19,11 @@ class DeepLinkService {
   static String? pendingPhoto;
 
   /// صفحة ثابتة لكل فيديو فيها كارت معاينة (صورة وعنوان الفيديو).
-  static String linkFor(String videoId) => '$pageBase$videoId.html';
+  static String linkFor(String videoId) => '$pageBase?id=$videoId';
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
-      'https://ehtewa.github.io/p/$photoId.html';
+      'https://ehtewa.github.io/ehtewa-app/p/?id=$photoId';
 
   static Future<void> init() async {
     try {
