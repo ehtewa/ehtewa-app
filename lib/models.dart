@@ -139,8 +139,6 @@ const String kAdminUid = 'uvE8BHzuTSRL1AlycmGXbcWPkzw1';
 /// الاسم اللي بيظهر بيه حساب الأدمن في الشات.
 const String kAdminDisplayName = 'احتواء';
 
-// عنوان إنستاباي بتاع أحمد (٢٢ ديسمبر ٢٠٢٦) — بيتغير من لوحة الأدمن لو حب.
-const String kDefaultInstapay = 'https://ipn.eg/S/karinoo286/instapay/46uqlf';
 
 class Plan {
   final String id;

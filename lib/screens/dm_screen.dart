@@ -21,12 +21,14 @@ class DmScreen extends StatefulWidget {
   final String dmId;
   final String otherUid;
   final String otherEmail;
+  final String initialText;
   const DmScreen({
     super.key,
     required this.user,
     required this.dmId,
     required this.otherUid,
     this.otherEmail = '',
+    this.initialText = '',
   });
 
   @override
@@ -52,6 +54,10 @@ class _DmScreenState extends State<DmScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialText.isNotEmpty) {
+      _ctrl.text = widget.initialText;
+      _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+    }
     ChatService.markDmRead(widget.dmId);
     ChatService.iBlocked(widget.otherUid).then((bool v) {
       if (mounted) setState(() => _iBlocked = v);

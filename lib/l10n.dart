@@ -107,7 +107,6 @@ const Map<String, String> _ar2en = {
   'اشترك في احتواء': 'Subscribe to Ehtewa',
   'افتح كل الفيديوهات والصور المقفولة والمحتوى الجديد أول ما ينزل': 'Unlock all locked videos, photos and new content',
   'طلب اشتراكك تحت المراجعة. هيتفعّل بعد ما الأدمن يتأكد من التحويل.': 'Your request is under review. It activates once the admin verifies the transfer.',
-  'الدفع بإنستاباي': 'Pay with InstaPay',
   'اتنسخ.': 'Copied.',
   'نسخ': 'Copy',
   'ارفع صورة التحويل': 'Upload receipt',
@@ -223,7 +222,6 @@ const Map<String, Map<String, String>> _table = {
   'two_weeks': {'ar': 'أسبوعين', 'en': 'Two weeks'},
   'two_weeks_sub': {'ar': 'أوفر — ٣٥٠ بدل ٤٠٠', 'en': 'Better value — 350 instead of 400'},
   'egp': {'ar': 'ج.م', 'en': 'EGP'},
-  'pay_instapay': {'ar': 'الدفع بإنستاباي', 'en': 'Pay with InstaPay'},
   'copy': {'ar': 'نسخ', 'en': 'Copy'},
   'copied': {'ar': 'اتنسخ', 'en': 'Copied'},
   'transfer_hint': {
@@ -320,7 +318,6 @@ const Map<String, Map<String, String>> _table = {
   'no_invites': {'ar': 'مفيش أكواد', 'en': 'No codes yet'},
   'create_invite': {'ar': 'إنشاء كود', 'en': 'Create code'},
   'invite_days': {'ar': 'عدد الأيام', 'en': 'Days'},
-  'instapay_address': {'ar': 'عنوان إنستاباي', 'en': 'InstaPay address'},
   'whatsapp_number': {'ar': 'رقم واتساب للدعم', 'en': 'Support WhatsApp'},
   'save_settings': {'ar': 'حفظ', 'en': 'Save'},
   'settings_saved': {'ar': 'الإعدادات اتحفظت.', 'en': 'Settings saved.'},

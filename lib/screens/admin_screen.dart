@@ -730,7 +730,6 @@ class _SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<_SettingsTab> {
-  final _instapay = TextEditingController();
   final _whatsapp = TextEditingController();
   bool _privateChat = true;
   final _shareMessage = TextEditingController();
@@ -744,9 +743,6 @@ class _SettingsTabState extends State<_SettingsTab> {
     AdminService.config().first.then((Map<String, dynamic> v) {
       if (!mounted) return;
       setState(() {
-        _instapay.text = ((v['instapay'] ?? '') as String).trim().isEmpty
-            ? kDefaultInstapay
-            : (v['instapay'] as String);
         _whatsapp.text = (v['whatsapp'] ?? '') as String;
         _privateChat = (v['privateChatEnabled'] ?? true) as bool;
         _shareMessage.text = ((v['shareMessage'] ?? '') as String).trim().isEmpty
@@ -764,7 +760,6 @@ class _SettingsTabState extends State<_SettingsTab> {
 
   @override
   void dispose() {
-    _instapay.dispose();
     _whatsapp.dispose();
     _shareMessage.dispose();
     _apkUrl.dispose();
@@ -775,7 +770,6 @@ class _SettingsTabState extends State<_SettingsTab> {
     setState(() => _saving = true);
     try {
       await AdminService.setConfig(<String, dynamic>{
-        'instapay': _instapay.text.trim(),
         'whatsapp': _whatsapp.text.trim(),
         'privateChatEnabled': _privateChat,
         'shareMessage': _shareMessage.text.trim(),
@@ -799,12 +793,6 @@ class _SettingsTabState extends State<_SettingsTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        AppField(
-          label: 'عنوان إنستاباي',
-          controller: _instapay,
-          hint: 'مثال: ahmed@instapay',
-        ),
-        const SizedBox(height: 12),
         AppField(
           label: 'رقم واتساب للدعم',
           controller: _whatsapp,

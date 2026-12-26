@@ -846,7 +846,11 @@ class ChatService {
     });
   }
 
+  /// وضع معاينة للاختبارات ولقطات الشاشة — من غير Firebase.
+  static bool demoMode = false;
+
   static Stream<PaymentRequest?> myLatestPayment(String uid) {
+    if (demoMode) return Stream<PaymentRequest?>.value(null);
     return _db
         .collection('payments')
         .where('uid', isEqualTo: uid)
