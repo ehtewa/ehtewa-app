@@ -6,6 +6,7 @@ import '../services/content_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/deep_link_service.dart';
+import '../services/photo_social.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
@@ -126,6 +127,35 @@ class PhotosScreen extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    Positioned(
+                                      bottom: 4,
+                                      right: 4,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          StreamBuilder<bool>(
+                                            stream: PhotoSocial.liked(p.id, user.uid),
+                                            builder: (BuildContext c, AsyncSnapshot<bool> s2) {
+                                              final bool liked = s2.data ?? false;
+                                              return _PhotoAction(
+                                                icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                                active: liked,
+                                                onTap: () async {
+                                                  try {
+                                                    await PhotoSocial.setLike(p.id, user.uid, !liked);
+                                                  } catch (_) {}
+                                                },
+                                              );
+                                            },
+                                          ),
+                                          const SizedBox(width: 4),
+                                          _PhotoAction(
+                                            icon: Icons.mode_comment_outlined,
+                                            onTap: () => _open(context, p),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                     if (locked)
                                       Container(
                                         color: Colors.black.withValues(alpha: 0.55),
@@ -197,6 +227,30 @@ class _PhotoThumb extends StatelessWidget {
         if (snap.data == null) return Container(color: C.card2);
         return AppThumb(url: snap.data!, seed: photo.id.hashCode);
       },
+    );
+  }
+}
+
+
+/// زرار صغير فوق صورة في الشبكة.
+class _PhotoAction extends StatelessWidget {
+  final IconData icon;
+  final bool active;
+  final VoidCallback onTap;
+  const _PhotoAction({required this.icon, required this.onTap, this.active = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.55),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 14, color: active ? C.orange : Colors.white),
+      ),
     );
   }
 }

@@ -1,12 +1,14 @@
 import '../l10n.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/deep_link_service.dart';
 import '../services/storage_service.dart';
 import '../services/chat_service.dart';
+import '../services/content_service.dart';
 import '../theme.dart';
 
 class LogoMark extends StatelessWidget {
@@ -462,12 +464,41 @@ class VideoRow extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              icon: Icon(Icons.share_rounded, size: 18, color: C.muted),
-              tooltip: currentLang == 'ar' ? 'مشاركة' : 'Share',
-              onPressed: () => SharePlus.instance.share(ShareParams(
-                text: '${video.title}\n${DeepLinkService.linkFor(video.id)}',
-              )),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                StreamBuilder<bool>(
+                  stream: ContentService.liked(
+                      video.id, FirebaseAuth.instance.currentUser?.uid ?? ''),
+                  builder: (BuildContext context, AsyncSnapshot<bool> snap) {
+                    final bool liked = snap.data ?? false;
+                    return _MiniAction(
+                      icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      label: compactNumber((video.likes < 0 ? 0 : video.likes) + (liked ? 1 : 0)),
+                      active: liked,
+                      onTap: () async {
+                        final String uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                        if (uid.isEmpty) return;
+                        try {
+                          await ContentService.setLike(video.id, uid, !liked);
+                        } catch (_) {}
+                      },
+                    );
+                  },
+                ),
+                _MiniAction(
+                  icon: Icons.mode_comment_outlined,
+                  label: compactNumber(video.commentCount),
+                  onTap: onTap,
+                ),
+                _MiniAction(
+                  icon: Icons.share_rounded,
+                  label: '',
+                  onTap: () => SharePlus.instance.share(ShareParams(
+                    text: '${video.title}\n${DeepLinkService.linkFor(video.id)}',
+                  )),
+                ),
+              ],
             ),
           ],
         ),
@@ -529,6 +560,43 @@ class UserName extends StatelessWidget {
           style: TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: color),
         );
       },
+    );
+  }
+}
+
+
+/// زرار صغير للايك والتعليق والمشاركة على كروت المحتوى.
+class _MiniAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  const _MiniAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = active ? C.orange : C.muted;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 18, color: color),
+            if (label.isNotEmpty) ...<Widget>[
+              const SizedBox(width: 3),
+              Text(label, style: TextStyle(fontSize: 11, color: color)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

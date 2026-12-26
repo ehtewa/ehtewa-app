@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
@@ -88,6 +89,22 @@ class StorageService {
         )
         .timeout(const Duration(seconds: 30));
     if (res.statusCode >= 300) throw Exception('notify ${res.statusCode}: ${res.body}');
+    // نسجّل الإشعار جوه التطبيق كمان (لكل المستخدمين) عشان يلاقوه لما يفتحوا.
+    try {
+      final fs = FirebaseFirestore.instance;
+      await fs.collection('notifications').add(<String, dynamic>{
+        'toUid': '*',
+        'type': 'video',
+        'fromUid': user.uid,
+        'fromName': 'احتواء',
+        'text': 'فيديو جديد: $title',
+        'targetType': 'video',
+        'targetId': videoId,
+        'targetTitle': title,
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
   }
 
   static const String photoPageFunction = '$supabaseUrl/functions/v1/photo-page';

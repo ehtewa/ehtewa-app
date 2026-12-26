@@ -89,12 +89,20 @@ class NotificationService {
 
   /// الأدمن بيشوف كل الإشعارات، والمستخدم بيشوف اللي تخصه بس.
   /// من غير orderBy عشان مايحتاجش فهرس مركّب — الترتيب بيتم في التطبيق.
+  /// بيانات معاينة للاختبارات ولقطات الشاشة.
+  static bool demoMode = false;
+  static List<AppNotification> demoList = const <AppNotification>[];
+
   static Stream<List<AppNotification>> stream({required bool isAdmin}) {
+    if (demoMode) return Stream<List<AppNotification>>.value(demoList);
     final String uid = _uid;
     if (uid.isEmpty) return Stream<List<AppNotification>>.value(const <AppNotification>[]);
     final Query<Map<String, dynamic>> q = isAdmin
         ? _db.collection('notifications').limit(300)
-        : _db.collection('notifications').where('toUid', isEqualTo: uid).limit(300);
+        : _db
+            .collection('notifications')
+            .where('toUid', whereIn: <String>[uid, '*'])
+            .limit(300);
     return q.snapshots().map((QuerySnapshot<Map<String, dynamic>> s) {
       final List<AppNotification> list =
           s.docs.map(AppNotification.fromDoc).toList();

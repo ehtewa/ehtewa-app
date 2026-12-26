@@ -28,6 +28,7 @@ class VideoItem {
   final String thumb;
   final int views;
   final int likes;
+  final int commentCount;
   final String category;
   final bool isNew;
   final String storagePath;
@@ -43,6 +44,7 @@ class VideoItem {
     required this.thumb,
     required this.views,
     required this.likes,
+    this.commentCount = 0,
     required this.category,
     required this.isNew,
     this.storagePath = '',
@@ -61,6 +63,7 @@ class VideoItem {
       thumb: (d['thumb'] ?? '') as String,
       views: (d['views'] as num?)?.toInt() ?? 0,
       likes: (d['likes'] as num?)?.toInt() ?? 0,
+      commentCount: (d['commentCount'] as num?)?.toInt() ?? 0,
       category: (d['category'] ?? 'dance') as String,
       isNew: (d['isNew'] ?? false) as bool,
       storagePath: (d['storagePath'] ?? '') as String,

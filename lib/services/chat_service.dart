@@ -771,6 +771,23 @@ class ChatService {
       final String? idToken = await u.getIdToken();
       if (idToken == null) return;
       await _postNotify(toUid, body, kind, idToken);
+      // نسخة داخل التطبيق عشان تفضل موجودة بعد ما الـpush يختفي.
+      if (kind != 'comment') {
+        try {
+          await _db.collection('notifications').add(<String, dynamic>{
+            'toUid': toUid,
+            'type': kind == 'dm' ? 'message' : 'comment',
+            'fromUid': _uid,
+            'fromName': await myName(),
+            'text': body,
+            'targetType': 'none',
+            'targetId': '',
+            'targetTitle': '',
+            'read': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 
