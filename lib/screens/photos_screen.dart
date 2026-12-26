@@ -108,6 +108,7 @@ class PhotosScreen extends StatelessWidget {
                                           ),
                                         ),
                                       ),
+                                    if (p.isFree)
                                     Positioned(
                                       top: 4,
                                       left: 4,

@@ -492,13 +492,14 @@ class VideoRow extends StatelessWidget {
                   label: compactNumber(video.commentCount),
                   onTap: onTap,
                 ),
-                _MiniAction(
-                  icon: Icons.share_rounded,
-                  label: '',
-                  onTap: () => SharePlus.instance.share(ShareParams(
-                    text: '${video.title}\n${DeepLinkService.linkFor(video.id)}',
-                  )),
-                ),
+                if (video.isFree)
+                  _MiniAction(
+                    icon: Icons.share_rounded,
+                    label: '',
+                    onTap: () => SharePlus.instance.share(ShareParams(
+                      text: '${video.title}\n${DeepLinkService.linkFor(video.id)}',
+                    )),
+                  ),
               ],
             ),
           ],

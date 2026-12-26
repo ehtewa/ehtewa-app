@@ -415,8 +415,9 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   }
 
   Widget _actions(L t) {
-    // محتوى احتواء ممنوع التحميل في أي شاشة — التحميل مسموح لمحتوى المستخدمين بس.
-    const bool canDownload = false;
+    // المجاني بيتحمّل ويتشير، والمقفول مالوش تحميل ولا شير خالص.
+    final bool canShare = widget.video.isFree;
+    final bool canDownload = widget.video.isFree;
     return Row(
       children: [
         _actionChip(
@@ -448,17 +449,19 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             }
           },
         ),
-        const SizedBox(width: 8),
-        _actionChip(
-          icon: Icons.share_rounded,
-          label: t.t('share'),
-          active: false,
-          onTap: () => showShareSheet(
-            context,
-            widget.video.title,
-            DeepLinkService.linkFor(widget.video.id),
+        if (canShare) ...<Widget>[
+          const SizedBox(width: 8),
+          _actionChip(
+            icon: Icons.share_rounded,
+            label: t.t('share'),
+            active: false,
+            onTap: () => showShareSheet(
+              context,
+              widget.video.title,
+              DeepLinkService.linkFor(widget.video.id),
+            ),
           ),
-        ),
+        ],
         const SizedBox(width: 8),
         if (_downloaded)
           _actionChip(
