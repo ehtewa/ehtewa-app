@@ -34,6 +34,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   String? _error;
   String? _errDetail;
   bool _slow = false;
+  late final Stream<List<CommentItem>> _commentsStream =
+      CommentService.comments(widget.video.id);
   bool _loading = true;
   bool _liked = false;
   bool _favorite = false;
@@ -147,11 +149,17 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   }
 
   DateTime _lastSave = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastTick = DateTime.fromMillisecondsSinceEpoch(0);
 
   void _onTick() {
     if (!mounted) return;
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
+    // إعادة البناء كل لحظة بتصفّر أي StreamBuilder جوه الشاشة، فبنحدّثها
+    // بمعدل معقول (٤ مرات في الثانية) بدل كل تِك من البلاير.
+    final DateTime nowTick = DateTime.now();
+    if (nowTick.difference(_lastTick).inMilliseconds < 250) return;
+    _lastTick = nowTick;
     setState(() {});
     final now = DateTime.now();
     if (now.difference(_lastSave).inSeconds >= 5) {
@@ -560,9 +568,16 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
 
   Widget _commentList(L t) {
     return StreamBuilder<List<CommentItem>>(
-      stream: CommentService.comments(widget.video.id),
+      stream: _commentsStream,
       builder: (BuildContext context, AsyncSnapshot<List<CommentItem>> snap) {
         final list = snap.data ?? const <CommentItem>[];
+        if (snap.hasError) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text('${t.t('no_comments')} (${snap.error})',
+                style: const TextStyle(fontSize: 10.5, color: C.muted)),
+          );
+        }
         if (snap.connectionState == ConnectionState.waiting) {
           return const Padding(
             padding: EdgeInsets.all(16),

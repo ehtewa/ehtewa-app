@@ -12,6 +12,7 @@ import '../services/content_service.dart';
 import '../theme.dart';
 import '../widgets/notify_bell.dart';
 import '../widgets/ui.dart';
+import '../widgets/update_banner.dart';
 import 'admin_screen.dart';
 import 'downloads_screen.dart';
 import 'favorites_screen.dart';
@@ -321,6 +322,7 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.only(bottom: 24),
             children: [
+              const UpdateBanner(),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(

@@ -7,6 +7,7 @@ import '../services/chat_service.dart';
 import '../services/content_service.dart';
 import '../services/net.dart';
 import '../services/notify_service.dart';
+import '../services/update_service.dart';
 import '../services/deep_link_service.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -40,6 +41,7 @@ class _RootShellState extends State<RootShell> {
   void initState() {
     super.initState();
     NotifyService.subscribeUser(widget.user.uid);
+    UpdateService.startDailyCheck();
     _pubSub = ChatService.publicUnread().listen((int v) {
       if (mounted && v != _pubUnread) setState(() => _pubUnread = v);
     }, onError: (Object _) => NetStatus.markOffline());

@@ -27,6 +27,8 @@ class PhotoViewScreen extends StatefulWidget {
 }
 
 class _PhotoViewScreenState extends State<PhotoViewScreen> {
+  late final Stream<List<CommentItem>> _commentsStream =
+      CommentService.comments(widget.photo?.id ?? widget.photoId ?? '');
   PhotoItem? _photo;
   String? _url;
   bool _loading = true;
@@ -110,7 +112,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
               },
             ),
             StreamBuilder<List<CommentItem>>(
-              stream: CommentService.comments(p.id),
+              stream: _commentsStream,
               builder: (BuildContext c, AsyncSnapshot<List<CommentItem>> snap) {
                 final int n = (snap.data ?? const <CommentItem>[]).length;
                 return TextButton.icon(

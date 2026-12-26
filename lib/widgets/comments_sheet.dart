@@ -19,6 +19,8 @@ class CommentsSheet extends StatefulWidget {
 
 class _CommentsSheetState extends State<CommentsSheet> {
   final TextEditingController _ctrl = TextEditingController();
+  late final Stream<List<CommentItem>> _commentsStream =
+      CommentService.comments(widget.itemId);
   bool _sending = false;
 
   @override
@@ -61,7 +63,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
               ),
               Expanded(
                 child: StreamBuilder<List<CommentItem>>(
-                  stream: CommentService.comments(widget.itemId),
+                  stream: _commentsStream,
                   builder: (BuildContext context, AsyncSnapshot<List<CommentItem>> snap) {
                     final List<CommentItem> list = snap.data ?? const <CommentItem>[];
                     if (snap.connectionState == ConnectionState.waiting) {

@@ -34,5 +34,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MediaPlugin.CHANNEL)
             .setMethodCallHandler(MediaPlugin(applicationContext))
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, InstallerPlugin.CHANNEL)
+            .setMethodCallHandler(InstallerPlugin(this))
     }
 }
