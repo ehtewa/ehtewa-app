@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -13,7 +14,14 @@ class UpdateInfo {
   final String version;
   final String url;
   final int size;
-  const UpdateInfo({required this.build, required this.version, required this.url, this.size = 0});
+  final String sha256;
+  const UpdateInfo({
+    required this.build,
+    required this.version,
+    required this.url,
+    this.size = 0,
+    this.sha256 = '',
+  });
 }
 
 /// تحديث التطبيق من جوه نفسه: يقرا latest.json ويحمّل الـAPK ويثبّته.
@@ -45,6 +53,7 @@ class UpdateService {
         version: (d['version'] ?? '').toString(),
         url: (d['download'] ?? kApkUrl).toString(),
         size: (d['size'] as num?)?.toInt() ?? 0,
+        sha256: (d['sha256'] ?? '').toString().toLowerCase(),
       );
       latest = info;
       _info.add(info);
@@ -74,7 +83,34 @@ class UpdateService {
     } catch (_) {}
   }
 
+  /// بينزّل الملف ويتأكد من بصمة sha256 قبل ما يرجّعه.
+  /// لو التحميل ناقص أو مختلف، بيمسح الملف ويعيد المحاولة مرة واحدة.
   static Future<String?> downloadApk() async {
+    for (int attempt = 0; attempt < 2; attempt++) {
+      final String? path = await _downloadOnce();
+      if (path == null) return null;
+      final String want = (latest?.sha256 ?? '').toLowerCase();
+      if (want.isEmpty) return path;
+      final String got = await _sha256Of(path);
+      if (got == want) return path;
+      try {
+        await File(path).delete();
+      } catch (_) {}
+      _progress.add(0);
+    }
+    return null;
+  }
+
+  static Future<String> _sha256Of(String path) async {
+    try {
+      final Digest d = await sha256.bind(File(path).openRead()).first;
+      return d.toString().toLowerCase();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static Future<String?> _downloadOnce() async {
     final UpdateInfo? info = latest;
     if (info == null) return null;
     try {

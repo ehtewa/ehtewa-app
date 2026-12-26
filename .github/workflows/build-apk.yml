@@ -55,8 +55,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
+          VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          BLD=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f2)
+          NAME="app-${VER}-${BLD}.apk"
+          echo "ASSET_NAME=$NAME" >> "$GITHUB_ENV"
+          cp build/app/outputs/flutter-apk/app-release.apk "$NAME"
           gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "احتواء — أحدث نسخة" --notes "آخر نسخة APK مبنية من آخر كود."
-          gh release upload apk-latest build/app/outputs/flutter-apk/app-release.apk --clobber
+          # بنرفع باسم فيه رقم النسخة، وبنحتفظ بالنسخ القديمة شغالة لحد ما الجديدة تتأكد
+          gh release upload apk-latest "$NAME" --clobber
       - name: Update download page metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,11 +80,12 @@ jobs:
               'sha256': sha,
               'sha': os.environ.get('GITHUB_SHA', '')[:7],
               'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              'download': 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk',
+              'download': 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/' + os.environ.get('ASSET_NAME', 'app-release.apk'),
           }
           import re as _re
           _pub = open('pubspec.yaml', encoding='utf-8').read()
           _m = _re.search(r'^version:\s*([0-9.]+)\+([0-9]+)', _pub, _re.M)
+          data['asset'] = os.environ.get('ASSET_NAME', '')
           data['version'] = _m.group(1) if _m else ''
           data['build'] = int(_m.group(2)) if _m else 0
           with open('docs/latest.json', 'w', encoding='utf-8') as f:
