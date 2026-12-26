@@ -34,6 +34,7 @@ class SettingsScreen extends StatelessWidget {
     );
     String message = tr('مش قادر أتأكد من التحديث دلوقتي — جرّب تاني.');
     bool newer = false;
+    String downloadUrl = kApkUrl;
     try {
       final http.Response res = await http
           .get(Uri.parse('$kLatestJsonUrl?v=$kAppBuild'))
@@ -42,6 +43,8 @@ class SettingsScreen extends StatelessWidget {
         final Map<String, dynamic> data = jsonDecode(res.body) as Map<String, dynamic>;
         final int build = (data['build'] as num?)?.toInt() ?? 0;
         final String version = (data['version'] ?? '').toString();
+        // اللينك الثابت على صفحة التحميل — مفيش لينكات مدفونة ولا ريلز.
+        downloadUrl = kApkUrl;
         if (build > kAppBuild) {
           newer = true;
           message = '${tr('فيه نسخة جديدة')}: $version ($build)';
@@ -64,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
             TextButton(
               onPressed: () async {
                 Navigator.of(ctx).pop();
-                await launchUrl(Uri.parse(kApkUrl), mode: LaunchMode.externalApplication);
+                await launchUrl(Uri.parse(downloadUrl), mode: LaunchMode.externalApplication);
               },
               child: Text(tr('تحميل'), style: const TextStyle(color: C.orange)),
             ),

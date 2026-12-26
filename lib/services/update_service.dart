@@ -51,7 +51,7 @@ class UpdateService {
       final UpdateInfo info = UpdateInfo(
         build: build,
         version: (d['version'] ?? '').toString(),
-        url: (d['download'] ?? kApkUrl).toString(),
+        url: kApkUrl,
         size: (d['size'] as num?)?.toInt() ?? 0,
         sha256: (d['sha256'] ?? '').toString().toLowerCase(),
       );

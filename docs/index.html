@@ -64,7 +64,7 @@
     <div class="badge"><span class="dot"></span><span id="verBadge">آخر نسخة</span></div>
   </header>
 
-  <a class="btn" id="dl" href="https://github.com/ehtewa/ehtewa-app/releases/latest">
+  <a class="btn" id="dl" href="app-latest.apk" download>
     <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
     نزّل التطبيق
   </a>
@@ -138,8 +138,8 @@
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(d){
       if(!d) return;
-      var url = d.download || 'https://github.com/ehtewa/ehtewa-app/releases/latest';
-      document.getElementById('dl').href = url;
+      // اللينك ثابت على الملف اللي جوّه الصفحة نفسها
+      document.getElementById('dl').href = 'app-latest.apk';
       if(d.version){
         document.getElementById('verBadge').textContent = 'الإصدار ' + d.version + (d.build ? ' (' + d.build + ')' : '');
       }

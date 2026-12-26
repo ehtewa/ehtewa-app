@@ -64,6 +64,9 @@ jobs:
           gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "احتواء — أحدث نسخة" --notes "آخر نسخة APK مبنية من آخر كود."
           # بنرفع باسم فيه رقم النسخة، وبنحتفظ بالنسخ القديمة شغالة لحد ما الجديدة تتأكد
           gh release upload apk-latest "$NAME" --clobber
+          # الملف القديم بنفس الاسم بنحدّثه بأحدث نسخة — عشان النسخ القديمة اللي
+          # بتفتح لينك app-release.apk الثابت تنزّل النسخة الجديدة مش القديمة.
+          gh release upload apk-latest build/app/outputs/flutter-apk/app-release.apk --clobber
       - name: Update download page metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,7 +83,7 @@ jobs:
               'sha256': sha,
               'sha': os.environ.get('GITHUB_SHA', '')[:7],
               'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              'download': 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/' + os.environ.get('ASSET_NAME', 'app-release.apk'),
+              'download': 'https://ehtewa.github.io/ehtewa-app/app-latest.apk',
           }
           import re as _re
           _pub = open('pubspec.yaml', encoding='utf-8').read()
@@ -96,9 +99,10 @@ jobs:
           with open('docs/latest.json', 'w', encoding='utf-8') as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
           PY
+          cp build/app/outputs/flutter-apk/app-release.apk docs/app-latest.apk
           git config user.name "ehtewa-build"
           git config user.email "build@users.noreply.github.com"
-          git add docs/latest.json
+          git add docs/latest.json docs/app-latest.apk
           if git diff --cached --quiet; then
             echo "no metadata change"
           else
