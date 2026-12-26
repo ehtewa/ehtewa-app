@@ -56,7 +56,13 @@ class AppNotification {
 
 class NotificationService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
-  static String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
+  static String get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
 
   /// بيسجّل إشعار لصاحب المحتوى. بيسكت لو صاحب المحتوى هو نفسه اللي عمل الحركة.
   static Future<void> push({

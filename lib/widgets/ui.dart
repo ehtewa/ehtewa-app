@@ -468,8 +468,9 @@ class VideoRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 StreamBuilder<bool>(
-                  stream: ContentService.liked(
-                      video.id, FirebaseAuth.instance.currentUser?.uid ?? ''),
+                  stream: _safeUid().isEmpty
+                      ? Stream<bool>.value(false)
+                      : ContentService.liked(video.id, _safeUid()),
                   builder: (BuildContext context, AsyncSnapshot<bool> snap) {
                     final bool liked = snap.data ?? false;
                     return _MiniAction(
@@ -477,7 +478,7 @@ class VideoRow extends StatelessWidget {
                       label: compactNumber((video.likes < 0 ? 0 : video.likes) + (liked ? 1 : 0)),
                       active: liked,
                       onTap: () async {
-                        final String uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                        final String uid = _safeUid();
                         if (uid.isEmpty) return;
                         try {
                           await ContentService.setLike(video.id, uid, !liked);
@@ -598,5 +599,14 @@ class _MiniAction extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+String _safeUid() {
+  try {
+    return FirebaseAuth.instance.currentUser?.uid ?? '';
+  } catch (_) {
+    return '';
   }
 }

@@ -89,11 +89,15 @@ class ContentService {
   }
 
   static Stream<bool> liked(String videoId, String uid) {
-    return _db
-        .collection('likes')
-        .doc('${uid}_$videoId')
-        .snapshots()
-        .map((DocumentSnapshot<Map<String, dynamic>> d) => d.exists);
+    try {
+      return _db
+          .collection('likes')
+          .doc('${uid}_$videoId')
+          .snapshots()
+          .map((DocumentSnapshot<Map<String, dynamic>> d) => d.exists);
+    } catch (_) {
+      return Stream<bool>.value(false);
+    }
   }
 
   static Future<void> setLike(String videoId, String uid, bool like) async {
