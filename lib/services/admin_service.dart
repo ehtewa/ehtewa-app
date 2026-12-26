@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models.dart';
+import 'social_service.dart';
 
 class AdminService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -28,6 +29,13 @@ class AdminService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await _db.collection('videoLinks').doc(ref.id).set(<String, dynamic>{'url': url});
+    // الفيديو بينزل في الفيد كمنشور على طول
+    await SocialService.createContentPost(
+      text: title.trim(),
+      type: 'video',
+      thumb: thumb,
+      videoId: ref.id,
+    );
   }
 
   static Future<void> deleteVideo(String id) async {
@@ -49,6 +57,12 @@ class AdminService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await _db.collection('photoLinks').doc(ref.id).set(<String, dynamic>{'url': url});
+    await SocialService.createContentPost(
+      text: title.trim(),
+      type: 'image',
+      thumb: url,
+      photoId: ref.id,
+    );
   }
 
   static Stream<List<PaymentRequest>> payments() {

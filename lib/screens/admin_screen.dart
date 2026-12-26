@@ -18,6 +18,9 @@ import '../services/admin_service.dart';
 import '../services/invite_service.dart';
 import '../services/chat_service.dart';
 import '../services/content_service.dart';
+import '../services/social_service.dart';
+import 'admin_posts_tab.dart';
+import 'admin_stories_tab.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 
@@ -29,7 +32,7 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 8, vsync: this);
+  late final TabController _tab = TabController(length: 10, vsync: this);
 
   @override
   void dispose() {
@@ -52,6 +55,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           indicatorColor: C.orange,
           tabs: [
             Tab(text: L.of(context).t('admin_users')),
+            Tab(text: L.of(context).t('admin_posts')),
+            Tab(text: L.of(context).t('stories')),
             Tab(text: L.of(context).t('admin_videos')),
             Tab(text: L.of(context).t('photos')),
             Tab(text: L.of(context).t('admin_payments')),
@@ -66,6 +71,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
         controller: _tab,
         children: const [
           UsersTab(),
+          AdminPostsTab(),
+          AdminStoriesTab(),
           _VideosTab(),
           _PhotosTab(),
           _PaymentsTab(),
@@ -1438,6 +1445,66 @@ class _UsersTabState extends State<UsersTab> {
                           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: C.orange),
                         ),
                       ),
+                    StreamBuilder<bool>(
+                      stream: SocialService.isBanned(u.uid),
+                      builder: (BuildContext c, AsyncSnapshot<bool> bs) {
+                        final bool banned = bs.data ?? false;
+                        if (u.uid == kAdminUid) return const SizedBox.shrink();
+                        return PopupMenuButton<String>(
+                          icon: const Icon(Icons.more_vert_rounded, size: 18, color: C.muted),
+                          color: C.card,
+                          onSelected: (String v) async {
+                            if (v == 'ban') {
+                              await SocialService.banUser(u.uid, email: u.email);
+                              await _load();
+                            } else if (v == 'unban') {
+                              await SocialService.unbanUser(u.uid);
+                              await _load();
+                            } else if (v == 'delete') {
+                              final bool? ok = await showDialog<bool>(
+                                context: context,
+                                builder: (BuildContext ctx) => AlertDialog(
+                                  backgroundColor: C.card,
+                                  title: Text(tr('حذف المستخدم ده؟'), style: const TextStyle(fontSize: 15)),
+                                  content: Text(tr('منشوراته وصفحته هيتمسحوا، وحسابه هيتحظر.'),
+                                      style: const TextStyle(fontSize: 12.5, color: C.muted)),
+                                  actions: <Widget>[
+                                    TextButton(
+                                        onPressed: () => Navigator.of(ctx).pop(false),
+                                        child: Text(tr('إلغاء'))),
+                                    TextButton(
+                                      onPressed: () => Navigator.of(ctx).pop(true),
+                                      child: Text(tr('حذف'), style: const TextStyle(color: C.orange)),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok == true) {
+                                await SocialService.deleteUserData(u.uid);
+                                await _load();
+                              }
+                            }
+                          },
+                          itemBuilder: (BuildContext c) => <PopupMenuEntry<String>>[
+                            if (!banned)
+                              PopupMenuItem<String>(
+                                value: 'ban',
+                                child: Text(tr('حظر المستخدم'), style: const TextStyle(fontSize: 13)),
+                              )
+                            else
+                              PopupMenuItem<String>(
+                                value: 'unban',
+                                child: Text(tr('إلغاء الحظر'), style: const TextStyle(fontSize: 13)),
+                              ),
+                            PopupMenuItem<String>(
+                              value: 'delete',
+                              child: Text(tr('حذف المستخدم'),
+                                  style: const TextStyle(fontSize: 13, color: C.orange)),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),

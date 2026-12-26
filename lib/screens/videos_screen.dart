@@ -5,6 +5,7 @@ import '../models.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
+import 'stories_screen.dart';
 import 'video_detail_screen.dart';
 
 class VideosScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class VideosScreen extends StatefulWidget {
 
 class _VideosScreenState extends State<VideosScreen> {
   int _filter = 0;
+  int _section = 0; // 0 = فيديوهات، 1 = قصص تاريخية
 
   List<String> get _labels => [tr('الكل'), tr('مجاني'), tr('مشتركين'), tr('الأحدث')];
 
@@ -55,10 +57,34 @@ class _VideosScreenState extends State<VideosScreen> {
                     ),
                   ),
                   Spacer(),
-                  Text(tr('الفيديوهات'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                  Text(
+                    _section == 0 ? tr('الفيديوهات') : tr('قصص تاريخية'),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
             ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Pill(
+                    label: tr('فيديوهات'),
+                    selected: _section == 0,
+                    onTap: () => setState(() => _section = 0),
+                  ),
+                  SizedBox(width: 8),
+                  Pill(
+                    label: tr('قصص تاريخية'),
+                    selected: _section == 1,
+                    onTap: () => setState(() => _section = 1),
+                  ),
+                ],
+              ),
+            ),
+            if (_section == 1)
+              Expanded(child: StoriesList(user: widget.user))
+            else ...[
             SizedBox(
               height: 40,
               child: ListView.separated(
@@ -98,6 +124,7 @@ class _VideosScreenState extends State<VideosScreen> {
                           },
                         ),
             ),
+            ],
           ],
         );
       },

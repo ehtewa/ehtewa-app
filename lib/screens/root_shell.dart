@@ -12,10 +12,10 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/net_banner.dart';
 import 'chat_screen.dart';
-import 'gym_screen.dart';
-import 'home_screen.dart';
+import 'feed_screen.dart';
 import 'photo_view_screen.dart';
 import 'photos_screen.dart';
+import 'profile_screen.dart';
 import 'video_detail_screen.dart';
 import 'videos_screen.dart';
 
@@ -106,18 +106,18 @@ class _RootShellState extends State<RootShell> {
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      HomeScreen(user: widget.user, onOpenTab: _go),
+      FeedScreen(user: widget.user, onOpenTab: _go),
       VideosScreen(user: widget.user),
       PhotosScreen(user: widget.user),
-      GymScreen(user: widget.user),
       ChatScreen(user: widget.user),
+      ProfileScreen(user: widget.user),
     ];
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: NetBanner(child: IndexedStack(index: _index, children: screens)),
       ),
-      bottomNavigationBar: _BottomBar(
+      bottomNavigationBar: BottomNavBar(
         index: _index,
         onTap: _go,
         unread: _pubUnread + _dmUnread,
@@ -126,18 +126,19 @@ class _RootShellState extends State<RootShell> {
   }
 }
 
-class _BottomBar extends StatelessWidget {
+/// الشريط السفلي — خمس تابات زي إنستجرام.
+class BottomNavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   final int unread;
-  const _BottomBar({required this.index, required this.onTap, this.unread = 0});
+  const BottomNavBar({super.key, required this.index, required this.onTap, this.unread = 0});
 
   static const _items = <List<Object>>[
     [Icons.home_rounded, 'home'],
     [Icons.play_circle_outline_rounded, 'videos'],
     [Icons.photo_library_outlined, 'photos'],
-    [Icons.fitness_center_rounded, 'gym'],
     [Icons.chat_bubble_outline_rounded, 'chat'],
+    [Icons.person_outline_rounded, 'profile'],
   ];
 
   @override
@@ -172,7 +173,7 @@ class _BottomBar extends StatelessWidget {
                             color: selected ? C.orange : C.muted,
                             size: 24,
                           ),
-                          if (i == 4 && unread > 0)
+                          if (i == 3 && unread > 0)
                             Positioned(
                               top: -4,
                               right: -8,

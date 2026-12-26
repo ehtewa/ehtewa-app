@@ -232,3 +232,169 @@ class ChatThread {
     );
   }
 }
+
+/// اسم بديل لطيف لأي مستخدم مالوش اسم محفوظ.
+String fallbackUserName(String uid) {
+  if (uid.isEmpty) return 'مستخدم';
+  if (uid == kAdminUid) return kAdminDisplayName;
+  int h = 0;
+  for (final int c in uid.codeUnits) {
+    h = (h * 31 + c) % 9000;
+  }
+  return 'مستخدم ${h + 1000}';
+}
+
+/// الصفحة الشخصية لأي مشترك: صورة، غلاف، بايو، واسم.
+class UserProfile {
+  final String uid;
+  final String name;
+  final String bio;
+  final String avatarPath;
+  final String coverPath;
+  final DateTime? createdAt;
+
+  const UserProfile({
+    required this.uid,
+    this.name = '',
+    this.bio = '',
+    this.avatarPath = '',
+    this.coverPath = '',
+    this.createdAt,
+  });
+
+  String get displayName => name.trim().isNotEmpty ? name.trim() : fallbackUserName(uid);
+
+  factory UserProfile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
+    return UserProfile(
+      uid: doc.id,
+      name: (d['name'] ?? '').toString(),
+      bio: (d['bio'] ?? '').toString(),
+      avatarPath: (d['avatarPath'] ?? '').toString(),
+      coverPath: (d['coverPath'] ?? '').toString(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+}
+
+/// منشور في الفيد: نص، صورة، أو فيديو.
+class PostItem {
+  final String id;
+  final String uid;
+  final String name;
+  final String avatarPath;
+  final String text;
+  final String type; // text | image | video
+  final String mediaPath; // ملف مرفوع في باكِت الشات (لينك موقّع)
+  final String thumb; // لينك عام جاهز
+  final String videoId;
+  final String photoId;
+  final int likeCount;
+  final int commentCount;
+  final bool hidden;
+  final DateTime? createdAt;
+
+  const PostItem({
+    required this.id,
+    required this.uid,
+    this.name = '',
+    this.avatarPath = '',
+    this.text = '',
+    this.type = 'text',
+    this.mediaPath = '',
+    this.thumb = '',
+    this.videoId = '',
+    this.photoId = '',
+    this.likeCount = 0,
+    this.commentCount = 0,
+    this.hidden = false,
+    this.createdAt,
+  });
+
+  String get displayName => name.trim().isNotEmpty ? name.trim() : fallbackUserName(uid);
+  bool get hasMedia => mediaPath.isNotEmpty || thumb.isNotEmpty || videoId.isNotEmpty || photoId.isNotEmpty;
+
+  factory PostItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
+    return PostItem(
+      id: doc.id,
+      uid: (d['uid'] ?? '').toString(),
+      name: (d['name'] ?? '').toString(),
+      avatarPath: (d['avatarPath'] ?? '').toString(),
+      text: (d['text'] ?? '').toString(),
+      type: (d['type'] ?? 'text').toString(),
+      mediaPath: (d['mediaPath'] ?? '').toString(),
+      thumb: (d['thumb'] ?? '').toString(),
+      videoId: (d['videoId'] ?? '').toString(),
+      photoId: (d['photoId'] ?? '').toString(),
+      likeCount: (d['likeCount'] as num?)?.toInt() ?? 0,
+      commentCount: (d['commentCount'] as num?)?.toInt() ?? 0,
+      hidden: (d['hidden'] ?? false) as bool,
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+}
+
+/// تعليق على منشور.
+class PostComment {
+  final String id;
+  final String uid;
+  final String name;
+  final String text;
+  final DateTime? createdAt;
+
+  const PostComment({
+    required this.id,
+    required this.uid,
+    this.name = '',
+    required this.text,
+    this.createdAt,
+  });
+
+  String get displayName => name.trim().isNotEmpty ? name.trim() : fallbackUserName(uid);
+
+  factory PostComment.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
+    return PostComment(
+      id: doc.id,
+      uid: (d['uid'] ?? '').toString(),
+      name: (d['name'] ?? '').toString(),
+      text: (d['text'] ?? '').toString(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+}
+
+/// قصة تاريخية — لينك يوتيوب بيتشغّل ببلاير يوتيوب الرسمي.
+class StoryItem {
+  final String id;
+  final String url;
+  final String videoId;
+  final String title;
+  final String thumb;
+  final String channel;
+  final DateTime? createdAt;
+
+  const StoryItem({
+    required this.id,
+    required this.url,
+    required this.videoId,
+    this.title = '',
+    this.thumb = '',
+    this.channel = '',
+    this.createdAt,
+  });
+
+  factory StoryItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final Map<String, dynamic> d = doc.data() ?? <String, dynamic>{};
+    return StoryItem(
+      id: doc.id,
+      url: (d['url'] ?? '').toString(),
+      videoId: (d['videoId'] ?? '').toString(),
+      title: (d['title'] ?? '').toString(),
+      thumb: (d['thumb'] ?? '').toString(),
+      channel: (d['channel'] ?? '').toString(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+}
