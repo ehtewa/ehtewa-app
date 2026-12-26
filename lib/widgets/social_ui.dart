@@ -199,6 +199,15 @@ class PostCard extends StatelessWidget {
               ),
             if (user.isAdmin)
               ListTile(
+                leading: Icon(post.isFree ? Icons.lock_rounded : Icons.lock_open_rounded, color: C.orange),
+                title: Text(post.isFree ? tr('خلّيه للمشتركين') : tr('خلّيه مجاني للكل')),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  SocialService.setPostFree(post.id, !post.isFree).catchError((Object _) {});
+                },
+              ),
+            if (user.isAdmin)
+              ListTile(
                 leading: Icon(post.hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: C.muted),
                 title: Text(post.hidden ? tr('إظهار المنشور') : tr('حجب المنشور')),
                 onTap: () {
@@ -336,6 +345,35 @@ class PostCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: post.isFree
+                        ? const Color(0xFF4BC26D).withValues(alpha: 0.15)
+                        : C.muted.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        post.isFree ? Icons.lock_open_rounded : Icons.lock_rounded,
+                        size: 11,
+                        color: post.isFree ? const Color(0xFF4BC26D) : C.muted,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        post.isFree ? tr('مجاني') : tr('للمشتركين'),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: post.isFree ? const Color(0xFF4BC26D) : C.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (showHiddenBadge && post.hidden)

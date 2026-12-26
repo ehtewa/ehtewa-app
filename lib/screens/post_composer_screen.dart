@@ -51,6 +51,8 @@ class _PostComposerScreenState extends State<PostComposerScreen> {
     }
   }
 
+  bool _free = false;
+
   Future<void> _post() async {
     if (_posting) return;
     final String text = _text.text.trim();
@@ -74,7 +76,12 @@ class _PostComposerScreenState extends State<PostComposerScreen> {
           path = await ChatMediaService.uploadImage(_file!);
         }
       }
-      await SocialService.createPost(text: text, type: _file == null ? 'text' : _type, mediaPath: path);
+      await SocialService.createPost(
+        text: text,
+        type: _file == null ? 'text' : _type,
+        mediaPath: path,
+        isFree: _free,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -180,6 +187,40 @@ class _PostComposerScreenState extends State<PostComposerScreen> {
                 ),
               ),
             ),
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+            decoration: BoxDecoration(
+              color: C.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: C.line),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(_free ? Icons.lock_open_rounded : Icons.lock_rounded,
+                    color: _free ? const Color(0xFF4BC26D) : C.orange, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(_free ? tr('مجاني للكل') : tr('للمشتركين بس'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      Text(
+                        _free ? tr('أي مستخدم يقدر يشوفه') : tr('هيبان مقفول لغير المشتركين'),
+                        style: const TextStyle(fontSize: 10.5, color: C.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _free,
+                  activeThumbColor: const Color(0xFF4BC26D),
+                  onChanged: _posting ? null : (bool v) => setState(() => _free = v),
+                ),
+              ],
+            ),
+          ),
           Row(
             children: <Widget>[
               Expanded(

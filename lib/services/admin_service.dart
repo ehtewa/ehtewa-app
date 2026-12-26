@@ -35,6 +35,7 @@ class AdminService {
       type: 'video',
       thumb: thumb,
       videoId: ref.id,
+      isFree: isFree,
     );
   }
 
@@ -62,6 +63,7 @@ class AdminService {
       type: 'image',
       thumb: url,
       photoId: ref.id,
+      isFree: isFree,
     );
   }
 

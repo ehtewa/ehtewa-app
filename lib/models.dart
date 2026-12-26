@@ -292,6 +292,7 @@ class PostItem {
   final int likeCount;
   final int commentCount;
   final bool hidden;
+  final bool isFree;
   final DateTime? createdAt;
 
   const PostItem({
@@ -308,6 +309,7 @@ class PostItem {
     this.likeCount = 0,
     this.commentCount = 0,
     this.hidden = false,
+    this.isFree = false,
     this.createdAt,
   });
 
@@ -330,6 +332,7 @@ class PostItem {
       likeCount: (d['likeCount'] as num?)?.toInt() ?? 0,
       commentCount: (d['commentCount'] as num?)?.toInt() ?? 0,
       hidden: (d['hidden'] ?? false) as bool,
+      isFree: (d['isFree'] ?? false) as bool,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }

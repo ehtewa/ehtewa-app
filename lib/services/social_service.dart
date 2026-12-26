@@ -169,6 +169,7 @@ class SocialService {
     String thumb = '',
     String videoId = '',
     String photoId = '',
+    bool isFree = false,
   }) async {
     final String uid = _uid;
     if (uid.isEmpty) throw Exception('not_signed_in');
@@ -188,6 +189,7 @@ class SocialService {
       'likeCount': 0,
       'commentCount': 0,
       'hidden': false,
+      'isFree': isFree,
       'createdAt': FieldValue.serverTimestamp(),
     });
     return ref.id;
@@ -200,6 +202,7 @@ class SocialService {
     String thumb = '',
     String videoId = '',
     String photoId = '',
+    bool isFree = false,
     String name = kAdminDisplayName,
   }) async {
     final String uid = _uid;
@@ -218,6 +221,7 @@ class SocialService {
         'likeCount': 0,
         'commentCount': 0,
         'hidden': false,
+        'isFree': isFree,
         'createdAt': FieldValue.serverTimestamp(),
       });
     } catch (_) {}
@@ -229,6 +233,11 @@ class SocialService {
 
   static Future<void> setPostHidden(String id, bool hidden) async {
     await _db.collection('posts').doc(id).update(<String, dynamic>{'hidden': hidden});
+  }
+
+  /// الأدمن بيغيّر المنشور بين مجاني وللمشتركين بعد الرفع.
+  static Future<void> setPostFree(String id, bool isFree) async {
+    await _db.collection('posts').doc(id).update(<String, dynamic>{'isFree': isFree});
   }
 
   /// كل المنشورات للأدمن — بما فيها المخفي.
