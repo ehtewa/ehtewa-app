@@ -1,8 +1,8 @@
 {
-  "size": 64904389,
-  "sha256": "3d1ed70f0bad38851bb3cd5e9131c1ec2b08c2caac60435a289a0d3b2ee6852f",
-  "sha": "01d5daf",
-  "builtAt": "2026-12-26T19:15:46.832736+00:00",
+  "size": 64822405,
+  "sha256": "8f5c0d46490812f7e01e71ff7b43d950299393d47ad3a6f52314cf998e85d637",
+  "sha": "69dd23b",
+  "builtAt": "2026-12-26T22:25:54.329277+00:00",
   "download": "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-1.0.3-4.apk",
   "notes": [
     "إشعارات جوه التطبيق: جرس بعدّاد، والأدمن بيشوف كل الإشعارات والمستخدم بيشوف اللي يخصه",
