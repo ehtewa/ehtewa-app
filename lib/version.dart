@@ -1,7 +1,7 @@
 /// رقم النسخة الحالي — لازم يتطابق مع pubspec.yaml،
 /// وبيتقارن بملف docs/latest.json اللي بيتكتب تلقائيًا مع كل بناء.
-const String kAppVersion = '1.0.3';
-const int kAppBuild = 4;
+const String kAppVersion = '1.0.4';
+const int kAppBuild = 5;
 const String kLatestJsonUrl = 'https://ehtewa.github.io/ehtewa-app/latest.json';
 const String kApkUrl =
     'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
