@@ -85,6 +85,11 @@ jobs:
           import re as _re
           _pub = open('pubspec.yaml', encoding='utf-8').read()
           _m = _re.search(r'^version:\s*([0-9.]+)\+([0-9]+)', _pub, _re.M)
+          try:
+              with open('docs/notes.txt', encoding='utf-8') as _nf:
+                  data['notes'] = [l.strip() for l in _nf if l.strip()]
+          except Exception:
+              data['notes'] = []
           data['asset'] = os.environ.get('ASSET_NAME', '')
           data['version'] = _m.group(1) if _m else ''
           data['build'] = int(_m.group(2)) if _m else 0

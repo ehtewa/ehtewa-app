@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>احتواء — حمّل التطبيق</title>
-<meta name="description" content="احتواء: فيديوهات رقص وتمارين رياضية في تطبيق واحد. محتوى مجاني كتير، ومحتوى أقوى للمشتركين.">
-<meta property="og:title" content="احتواء — حمّل التطبيق">
-<meta property="og:description" content="فيديوهات رقص وتمارين رياضية في تطبيق واحد.">
+<title>احتواء — نزّل التطبيق</title>
+<meta name="description" content="احتواء: فيديوهات وصور، بعضها مجاني وبعضها للمشتركين. قصص تاريخية، إشعارات، تعليقات ولايكات.">
+<meta property="og:title" content="احتواء — نزّل التطبيق">
+<meta property="og:description" content="فيديوهات وصور، بعضها مجاني وبعضها للمشتركين.">
 <meta property="og:image" content="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -14,128 +14,146 @@
   @font-face{font-family:Cairo;src:url(fonts/Cairo-400.ttf) format("truetype");font-weight:400;font-display:swap}
   @font-face{font-family:Cairo;src:url(fonts/Cairo-600.ttf) format("truetype");font-weight:600;font-display:swap}
   @font-face{font-family:Cairo;src:url(fonts/Cairo-700.ttf) format("truetype");font-weight:700;font-display:swap}
-  :root{--bg:#0a0a0c;--card:#141418;--card2:#1c1c22;--orange:#ff4b2b;--text:#f7f7f8;--muted:#8b8b93;--line:#26262c}
+  :root{--bg:#0a0a0c;--card:#141418;--card2:#1c1c22;--orange:#ff4b2b;--text:#f7f7f8;--muted:#8b8b93;--line:#26262c;--green:#4bc26d}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
-  body{line-height:1.75}
+  body{line-height:1.75;-webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
-  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
-  .glow{position:absolute;inset-inline:0;top:-160px;height:420px;background:radial-gradient(60% 60% at 50% 40%,rgba(255,75,43,.28),transparent 70%);pointer-events:none}
-  header{position:relative;padding:56px 0 8px;text-align:center}
-  .icon{width:104px;height:104px;border-radius:26px;box-shadow:0 18px 40px rgba(255,75,43,.25);background:var(--card)}
-  h1{font-size:40px;font-weight:700;margin:18px 0 6px;letter-spacing:0}
-  .tag{color:var(--muted);font-size:17px;margin:0 auto;max-width:520px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:#fff;font-size:20px;font-weight:700;padding:18px 44px;border-radius:18px;margin-top:30px;box-shadow:0 14px 34px rgba(255,75,43,.32);transition:transform .15s ease,box-shadow .15s ease}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(255,75,43,.4)}
-  .btn svg{width:22px;height:22px;fill:#fff}
-  .meta{color:var(--muted);font-size:13px;margin:12px 0 0}
-  .warn{max-width:560px;margin:22px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:13px;line-height:1.9}
-  .warn b{color:var(--text);font-weight:600}
-  section{padding:46px 0 0}
-  h2{font-size:24px;font-weight:700;margin:0 0 6px;text-align:center}
-  .sub{color:var(--muted);text-align:center;margin:0 auto 26px;font-size:14px;max-width:520px}
-  .about{max-width:620px;margin:34px auto 0;text-align:center;color:#d8d8de;font-size:16px}
-  .shots{display:flex;gap:18px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px 4px 18px;scrollbar-width:none}
+  .wrap{max-width:680px;margin:0 auto;padding:0 18px}
+  .glow{position:absolute;inset-inline:0;top:-140px;height:380px;background:radial-gradient(60% 60% at 50% 40%,rgba(255,75,43,.30),transparent 70%);pointer-events:none}
+  header{position:relative;text-align:center;padding:34px 0 6px}
+  .icon{width:96px;height:96px;border-radius:24px;box-shadow:0 16px 38px rgba(255,75,43,.28);background:var(--card)}
+  h1{font-size:30px;font-weight:700;margin:14px 0 4px}
+  .tag{color:var(--muted);font-size:15px;margin:0 auto;max-width:420px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:#fff;font-size:19px;font-weight:700;
+       padding:17px 24px;border-radius:16px;margin:24px 0 8px;box-shadow:0 14px 32px rgba(255,75,43,.30);transition:transform .15s ease}
+  .btn:active{transform:scale(.985)}
+  .btn svg{width:21px;height:21px;fill:#fff}
+  .meta{color:var(--muted);font-size:12.5px;text-align:center}
+  .meta b{color:var(--text);font-weight:600}
+  section{margin-top:26px}
+  h2{font-size:16px;font-weight:700;margin:0 0 10px}
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .f .ico{width:34px;height:34px;border-radius:10px;background:rgba(255,75,43,.14);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+  .f .ico svg{width:18px;height:18px;fill:var(--orange)}
+  .f b{display:block;font-size:13px;font-weight:700}
+  .f span{display:block;color:var(--muted);font-size:11.5px;line-height:1.6}
+  .notes{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .notes ul{margin:0;padding-inline-start:18px}
+  .notes li{font-size:13px;margin:5px 0;color:var(--text)}
+  .notes li::marker{color:var(--orange)}
+  .shots{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
   .shots::-webkit-scrollbar{display:none}
-  .phone{flex:0 0 auto;width:230px;border-radius:26px;border:1px solid var(--line);background:var(--card);padding:7px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
-  .phone img{display:block;width:100%;border-radius:20px}
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-  .card .ico{width:38px;height:38px;border-radius:12px;background:rgba(255,75,43,.14);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
-  .card .ico svg{width:20px;height:20px;fill:var(--orange)}
-  .card h3{font-size:15px;font-weight:700;margin:0 0 4px}
-  .card p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
-  footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px}
-  @media (max-width:700px){
-    h1{font-size:32px}.tag{font-size:15px}.btn{width:100%;padding:17px 20px;font-size:18px}
-    .cards{grid-template-columns:1fr}
-    .shots{justify-content:flex-start}
-    .phone{width:200px}
-    header{padding-top:36px}
-  }
+  .shots img{width:150px;border-radius:16px;border:1px solid var(--line);flex:0 0 auto;background:var(--card2)}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:26px 0 40px}
+  footer a{color:var(--muted);text-decoration:underline}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(75,194,109,.14);color:var(--green);font-size:11.5px;
+         font-weight:700;padding:4px 10px;border-radius:20px;margin-top:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  @media (min-width:560px){ .feat{grid-template-columns:1fr 1fr 1fr} }
 </style>
 </head>
 <body>
 <div class="glow"></div>
-<header class="wrap">
-  <img class="icon" src="icon.png" alt="احتواء">
-  <h1>احتواء</h1>
-  <p class="tag">فيديوهات رقص وتمارين رياضية في تطبيق واحد.</p>
-  <a class="btn" id="dl" href="https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk" rel="noopener">
-    <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg>
-    حمّل التطبيق
+<div class="wrap">
+  <header>
+    <img class="icon" src="icon.png" alt="احتواء">
+    <h1>احتواء</h1>
+    <p class="tag">فيديوهات وصور، بعضها مجاني وبعضها للمشتركين. قصص تاريخية، تعليقات ولايكات، وكل جديد يوصلك بإشعار.</p>
+    <div class="badge"><span class="dot"></span><span id="verBadge">آخر نسخة</span></div>
+  </header>
+
+  <a class="btn" id="dl" href="https://github.com/ehtewa/ehtewa-app/releases/latest">
+    <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+    نزّل التطبيق
   </a>
-  <p class="meta" id="meta">أندرويد · أحدث نسخة من الريلز الرسمي</p>
-  <p class="meta" id="stamp" style="font-size:12px;opacity:.85"></p>
-  <p class="warn"><b>ملاحظة مهمة:</b> لو ظهرلك تحذير إن التطبيق من مصدر غير معروف، ده طبيعي لأن التطبيق مش على جوجل بلاي — اسمح بالتثبيت.</p>
-</header>
+  <p class="meta" id="meta">بنحدّث بيانات النسخة…</p>
 
-<section class="wrap">
-  <p class="about">محتوى مجاني كتير، ومحتوى أقوى للمشتركين. فيديوهات وصور جديدة بتنزل باستمرار، وتقدر تحفظ اللي يعجبك وتشاركه مع صحابك.</p>
-</section>
-
-<section class="wrap">
-  <h2>من جوه التطبيق</h2>
-  <p class="sub">شوف الشكل قبل ما تحمّل</p>
-  <div class="shots">
-    <div class="phone"><img src="screens/home.png" alt="الشاشة الرئيسية في احتواء" loading="lazy"></div>
-    <div class="phone"><img src="screens/videos.png" alt="قائمة الفيديوهات" loading="lazy"></div>
-    <div class="phone"><img src="screens/locked.png" alt="محتوى المشتركين" loading="lazy"></div>
-  </div>
-</section>
-
-<section class="wrap">
-  <div class="cards">
-    <div class="card">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5zm6 3.5v7l6-3.5-6-3.5z"/></svg></div>
-      <h3>فيديوهات جديدة</h3>
-      <p>رقص وتمارين، فيديوهات كاملة بجودة عالية وبتتحدث باستمرار.</p>
+  <section>
+    <h2>إيه اللي جوه التطبيق</h2>
+    <div class="feat">
+      <div class="f">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm2 2v12h12V6H6Zm4.5 2.5 5 3.5-5 3.5v-7Z"/></svg></div>
+        <b>فيديوهات وصور</b>
+        <span>محتوى مجاني كتير، ومحتوى أقوى للمشتركين.</span>
+      </div>
+      <div class="f">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4v2h8V7H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg></div>
+        <b>قصص تاريخية</b>
+        <span>قسم مخصوص للحكايات التاريخية بفيديو.</span>
+      </div>
+      <div class="f">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 1 6 6v3.6l1.7 3.4A1 1 0 0 1 18.8 17H5.2a1 1 0 0 1-.9-1.4L6 12.2V8a6 6 0 0 1 6-6Zm-2 17h4a2 2 0 0 1-4 0Z"/></svg></div>
+        <b>إشعارات</b>
+        <span>تعليق، لايك، أو مستخدم جديد — يوصلك على طول.</span>
+      </div>
+      <div class="f">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 20.3 4.6 13a4.7 4.7 0 0 1 6.6-6.6l.8.8.8-.8A4.7 4.7 0 1 1 19.4 13L12 20.3Z"/></svg></div>
+        <b>تعليقات ولايكات</b>
+        <span>تفاعل مع أي فيديو أو صورة، وشوف تفاعل الناس معاك.</span>
+      </div>
+      <div class="f">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm0 4.2 4 1.5V11c0 3.3-1.7 6.2-4 7.5-2.3-1.3-4-4.2-4-7.5V7.7l4-1.5Z"/></svg></div>
+        <b>اشتراك</b>
+        <span>فعّل اشتراكك بكود دعوة وافتح المحتوى الكامل.</span>
+      </div>
     </div>
-    <div class="card">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg></div>
-      <h3>صور ومشاركة</h3>
-      <p>معرض صور، وحفظ للمفضلة، ومشاركة أي حاجة مع صحابك بضغطة.</p>
-    </div>
-    <div class="card">
-      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.2 6.7.5-5.1 4.4 1.6 6.5L12 16.9 6.2 19.6l1.6-6.5L2.7 8.7l6.7-.5L12 2z"/></svg></div>
-      <h3>محتوى للمشتركين</h3>
-      <p>اشتراك بكود أو تحويل إنستاباي، وكل حاجة بتتفتح على طول.</p>
-    </div>
-  </div>
-</section>
+  </section>
 
-<footer>
-  <div class="wrap">احتواء · تطبيق أندرويد</div>
-</footer>
-<footer style="padding:30px 20px 50px;text-align:center;color:#8b8b93;font-size:13px"><a href="privacy.html" style="color:#8b8b93">سياسة الخصوصية</a></footer>
+  <section>
+    <h2>الجديد في آخر نسخة</h2>
+    <div class="notes" id="notes"><ul><li>بنحدّث قائمة التغييرات…</li></ul></div>
+  </section>
 
+  <section>
+    <h2>من جوه التطبيق</h2>
+    <div class="shots">
+      <img src="screens/feed.png" alt="الفيد" loading="lazy">
+      <img src="screens/videos.png" alt="الفيديوهات" loading="lazy">
+      <img src="screens/stories.png" alt="قصص تاريخية" loading="lazy">
+      <img src="screens/comments.png" alt="التعليقات" loading="lazy">
+      <img src="screens/profile.png" alt="الصفحة الشخصية" loading="lazy">
+    </div>
+  </section>
+
+  <footer>
+    <p>احتواء © <span id="yr">2026</span> — <a href="privacy.html">سياسة الخصوصية</a></p>
+  </footer>
+</div>
 <script>
-// الصفحة بتقرا بيانات آخر بناء من latest.json اللي بيتحدّث تلقائيًا بعد كل بناء.
-(function () {
-  var REL = "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk";
-  var meta = document.getElementById("meta");
-  var stamp = document.getElementById("stamp");
-  function mb(n) { return (n / (1024 * 1024)).toFixed(1) + " ميجا"; }
-  function fmt(iso) {
-    try {
-      var d = new Date(iso);
-      var p = function (x) { return (x < 10 ? "0" : "") + x; };
-      return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes());
-    } catch (e) { return ""; }
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  function fmtBytes(n){
+    if(!n) return '';
+    var mb = n/1048576;
+    return mb.toFixed(1) + ' ميجا';
   }
-  fetch("latest.json?ts=" + Date.now(), { cache: "no-store" })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) {
-      if (!j) return;
-      if (j.size) meta.textContent = "أندرويد · " + mb(j.size) + " · أحدث نسخة";
-      var bits = [];
-      if (j.builtAt) bits.push("آخر تحديث: " + fmt(j.builtAt));
-      if (j.sha256) bits.push("SHA256: " + j.sha256.slice(0, 16) + "…");
-      stamp.textContent = bits.join(" · ");
-      if (j.download) document.getElementById("dl").href = j.download;
+  function fmtDate(iso){
+    try{
+      var d = new Date(iso);
+      return d.toLocaleDateString('ar-EG', {year:'numeric', month:'long', day:'numeric'});
+    }catch(e){ return ''; }
+  }
+  fetch('latest.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if(!d) return;
+      var url = d.download || 'https://github.com/ehtewa/ehtewa-app/releases/latest';
+      document.getElementById('dl').href = url;
+      if(d.version){
+        document.getElementById('verBadge').textContent = 'الإصدار ' + d.version + (d.build ? ' (' + d.build + ')' : '');
+      }
+      var parts = [];
+      if(d.version) parts.push('<b>الإصدار ' + d.version + (d.build ? ' (' + d.build + ')' : '') + '</b>');
+      if(d.size) parts.push(fmtBytes(d.size));
+      if(d.builtAt) parts.push('آخر تحديث ' + fmtDate(d.builtAt));
+      if(parts.length) document.getElementById('meta').innerHTML = parts.join(' · ');
+      if(Array.isArray(d.notes) && d.notes.length){
+        var ul = '<ul>' + d.notes.map(function(n){ return '<li>' + n + '</li>'; }).join('') + '</ul>';
+        document.getElementById('notes').innerHTML = ul;
+      }
     })
-    .catch(function () {});
-})();
+    .catch(function(){});
 </script>
 </body>
 </html>
