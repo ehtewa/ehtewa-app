@@ -407,7 +407,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   }
 
   Widget _actions(L t) {
-    final bool canDownload = widget.user.isSubscriber || widget.video.isFree || widget.user.isAdmin;
+    // محتوى احتواء ممنوع التحميل في أي شاشة — التحميل مسموح لمحتوى المستخدمين بس.
+    const bool canDownload = false;
     return Row(
       children: [
         _actionChip(

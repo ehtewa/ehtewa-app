@@ -136,25 +136,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
               icon: const Icon(Icons.share_rounded, size: 19, color: C.muted),
               label: Text(tr('مشاركة'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
             ),
-            TextButton.icon(
-              onPressed: _saving
-                  ? null
-                  : () async {
-                      final String? url = _url;
-                      if (url == null || url.isEmpty) return;
-                      setState(() => _saving = true);
-                      final bool ok = await SaveService.saveImageUrl(url);
-                      if (!mounted) return;
-                      setState(() => _saving = false);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(ok ? tr('اتحفظت في معرض الصور') : tr('مقدرتش أحفظها — جرّب تاني'))),
-                      );
-                    },
-              icon: _saving
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: C.muted))
-                  : const Icon(Icons.download_rounded, size: 19, color: C.muted),
-              label: Text(tr('حفظ'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
-            ),
+
           ],
         ),
       ),

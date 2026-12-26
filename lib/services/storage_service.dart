@@ -52,7 +52,8 @@ class StorageService {
         .post(
           Uri.parse(signedUrlFunction),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'path': path, 'idToken': idToken, 'bucket': bucket}),
+          // لينك قصير الصلاحية (١٥ دقيقة) — من غير أي تعديل على دالة signed-url.
+          body: jsonEncode({'path': path, 'idToken': idToken, 'bucket': bucket, 'expiresIn': 900}),
         )
         .timeout(const Duration(seconds: 30));
     if (res.statusCode == 403) throw Exception('subscription_required');
