@@ -61,11 +61,12 @@
   <img class="icon" src="icon.png" alt="احتواء">
   <h1>احتواء</h1>
   <p class="tag">فيديوهات رقص وتمارين رياضية في تطبيق واحد.</p>
-  <a class="btn" href="%D8%A7%D8%AD%D8%AA%D9%88%D8%A7%D8%A1.apk" download="احتواء.apk">
+  <a class="btn" id="dl" href="https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk" rel="noopener">
     <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg>
     حمّل التطبيق
   </a>
-  <p class="meta">أندرويد · حوالي ٦٠ ميجا · أحدث نسخة</p>
+  <p class="meta" id="meta">أندرويد · أحدث نسخة من الريلز الرسمي</p>
+  <p class="meta" id="stamp" style="font-size:12px;opacity:.85"></p>
   <p class="warn"><b>ملاحظة مهمة:</b> لو ظهرلك تحذير إن التطبيق من مصدر غير معروف، ده طبيعي لأن التطبيق مش على جوجل بلاي — اسمح بالتثبيت.</p>
 </header>
 
@@ -107,5 +108,34 @@
   <div class="wrap">احتواء · تطبيق أندرويد</div>
 </footer>
 <footer style="padding:30px 20px 50px;text-align:center;color:#8b8b93;font-size:13px"><a href="privacy.html" style="color:#8b8b93">سياسة الخصوصية</a></footer>
+
+<script>
+// الصفحة بتقرا بيانات آخر بناء من latest.json اللي بيتحدّث تلقائيًا بعد كل بناء.
+(function () {
+  var REL = "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk";
+  var meta = document.getElementById("meta");
+  var stamp = document.getElementById("stamp");
+  function mb(n) { return (n / (1024 * 1024)).toFixed(1) + " ميجا"; }
+  function fmt(iso) {
+    try {
+      var d = new Date(iso);
+      var p = function (x) { return (x < 10 ? "0" : "") + x; };
+      return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes());
+    } catch (e) { return ""; }
+  }
+  fetch("latest.json?ts=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j) return;
+      if (j.size) meta.textContent = "أندرويد · " + mb(j.size) + " · أحدث نسخة";
+      var bits = [];
+      if (j.builtAt) bits.push("آخر تحديث: " + fmt(j.builtAt));
+      if (j.sha256) bits.push("SHA256: " + j.sha256.slice(0, 16) + "…");
+      stamp.textContent = bits.join(" · ");
+      if (j.download) document.getElementById("dl").href = j.download;
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>

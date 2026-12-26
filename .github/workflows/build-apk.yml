@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   build:
@@ -56,3 +57,34 @@ jobs:
         run: |
           gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "احتواء — أحدث نسخة" --notes "آخر نسخة APK مبنية من آخر كود."
           gh release upload apk-latest build/app/outputs/flutter-apk/app-release.apk --clobber
+      - name: Update download page metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          SHA=$(sha256sum build/app/outputs/flutter-apk/app-release.apk | cut -d' ' -f1)
+          python3 - <<'PY'
+          import json, os, subprocess, datetime
+          apk = 'build/app/outputs/flutter-apk/app-release.apk'
+          size = os.path.getsize(apk)
+          sha = subprocess.check_output(['sha256sum', apk]).decode().split()[0]
+          data = {
+              'size': size,
+              'sha256': sha,
+              'sha': os.environ.get('GITHUB_SHA', '')[:7],
+              'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'download': 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk',
+          }
+          with open('docs/latest.json', 'w', encoding='utf-8') as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+          PY
+          git config user.name "ehtewa-build"
+          git config user.email "build@users.noreply.github.com"
+          git add docs/latest.json
+          if git diff --cached --quiet; then
+            echo "no metadata change"
+          else
+            git commit -m "تحديث بيانات صفحة التحميل: $SHA"
+            git push origin HEAD:main
+          fi
+          gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true
