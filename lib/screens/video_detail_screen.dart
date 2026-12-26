@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   VideoPlayerController? _controller;
   String? _error;
   String? _errDetail;
+  bool _slow = false;
   bool _loading = true;
   bool _liked = false;
   bool _favorite = false;
@@ -66,10 +68,16 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   /// قبل ما تظهر أي رسالة للمستخدم.
   Future<void> _load() async {
     _errDetail = null;
+    _slow = false;
+    final Timer slow = Timer(const Duration(seconds: 6), () {
+      if (mounted && _loading) setState(() => _slow = true);
+    });
     try {
       await _start();
+      slow.cancel();
       return;
     } catch (e) {
+      slow.cancel();
       _errDetail = e.toString();
       if (e.toString().contains('subscription_required')) {
         if (!mounted) return;
@@ -84,7 +92,9 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     if (!mounted) return;
     try {
       await _start();
+      slow.cancel();
     } catch (e) {
+      slow.cancel();
       if (!mounted) return;
       setState(() {
         _error = e.toString().contains('subscription_required') ? 'subscribers_only' : 'video_error';
@@ -114,7 +124,12 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     final VideoPlayerController c = isLocal
         ? VideoPlayerController.file(File(source))
         : VideoPlayerController.networkUrl(Uri.parse(source));
-    await c.initialize().timeout(const Duration(seconds: 30));
+    try {
+      await c.initialize().timeout(const Duration(seconds: 20));
+    } catch (e) {
+      await c.dispose();
+      rethrow;
+    }
     if (_resumeMs > 3000) {
       await c.seekTo(Duration(milliseconds: _resumeMs));
     }
@@ -295,9 +310,23 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
       );
     }
     if (_loading) {
-      return const SizedBox(
+      return SizedBox(
         height: 220,
-        child: Center(child: CircularProgressIndicator(color: C.orange)),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const CircularProgressIndicator(color: C.orange),
+              if (_slow) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(
+                  tr('النت بطيء شوية... بنحاول تاني'),
+                  style: const TextStyle(color: C.muted, fontSize: 11.5),
+                ),
+              ],
+            ],
+          ),
+        ),
       );
     }
     if (_error != null) {
