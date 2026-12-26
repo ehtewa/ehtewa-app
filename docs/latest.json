@@ -1,9 +1,9 @@
 {
-  "size": 64887545,
-  "sha256": "31322508e3e029c1be9868cc6ca2fb3925609989cd06d11f75d804f9073e281d",
-  "sha": "7d7c563",
-  "builtAt": "2026-12-26T18:31:26.538395+00:00",
+  "size": 64888001,
+  "sha256": "ae8e1f31cc861e85fcb68d00a0ca2654fd77df43415fee738f3272df7502f619",
+  "sha": "ef0b9d7",
+  "builtAt": "2026-12-26T18:53:13.588401+00:00",
   "download": "https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk",
-  "version": "1.0.1",
-  "build": 2
+  "version": "1.0.2",
+  "build": 3
 }
