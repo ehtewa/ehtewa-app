@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
@@ -9,6 +13,7 @@ import '../services/chat_service.dart';
 import '../services/invite_service.dart';
 import '../services/share_service.dart';
 import '../theme.dart';
+import '../version.dart';
 import '../widgets/ui.dart';
 import 'admin_screen.dart';
 import 'downloads_screen.dart';
@@ -19,6 +24,54 @@ import 'subscribe_screen.dart';
 class SettingsScreen extends StatelessWidget {
   final AppUser user;
   const SettingsScreen({super.key, required this.user});
+
+  /// بيقارن رقم النسخة المثبتة بأحدث نسخة على صفحة التحميل.
+  Future<void> _checkUpdate(BuildContext context) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext ctx) => const Center(child: CircularProgressIndicator(color: C.orange)),
+    );
+    String message = tr('مش قادر أتأكد من التحديث دلوقتي — جرّب تاني.');
+    bool newer = false;
+    try {
+      final http.Response res = await http
+          .get(Uri.parse('$kLatestJsonUrl?v=$kAppBuild'))
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final Map<String, dynamic> data = jsonDecode(res.body) as Map<String, dynamic>;
+        final int build = (data['build'] as num?)?.toInt() ?? 0;
+        final String version = (data['version'] ?? '').toString();
+        if (build > kAppBuild) {
+          newer = true;
+          message = '${tr('فيه نسخة جديدة')}: $version ($build)';
+        } else {
+          message = tr('انت على أحدث نسخة');
+        }
+      }
+    } catch (_) {}
+    if (!context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text(tr('تحديث التطبيق'), style: const TextStyle(fontSize: 16, color: C.text)),
+        content: Text(message, style: const TextStyle(color: C.muted, fontSize: 13.5)),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('إغلاق'))),
+          if (newer)
+            TextButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await launchUrl(Uri.parse(kApkUrl), mode: LaunchMode.externalApplication);
+              },
+              child: Text(tr('تحميل'), style: const TextStyle(color: C.orange)),
+            ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _editName(BuildContext ctx, String current) async {
     final TextEditingController ctrl = TextEditingController(text: current);
@@ -255,6 +308,19 @@ class SettingsScreen extends StatelessWidget {
             label: t.t('invite_code'),
             icon: Icons.confirmation_number_outlined,
             onPressed: () => _redeemInvite(context),
+          ),
+          const SizedBox(height: 10),
+          GhostButton(
+            label: tr('تحقق من التحديث'),
+            icon: Icons.system_update_alt_rounded,
+            onPressed: () => _checkUpdate(context),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              '${tr('الإصدار')} $kAppVersion ($kAppBuild)',
+              style: const TextStyle(color: C.muted, fontSize: 11.5),
+            ),
           ),
           const SizedBox(height: 10),
           GhostButton(

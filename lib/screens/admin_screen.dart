@@ -23,6 +23,7 @@ import 'admin_posts_tab.dart';
 import 'admin_stories_tab.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
+import 'admin_comments_tab.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -56,6 +57,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           tabs: [
             Tab(text: L.of(context).t('admin_users')),
             Tab(text: L.of(context).t('admin_posts')),
+            Tab(text: tr('التعليقات')),
             Tab(text: L.of(context).t('stories')),
             Tab(text: L.of(context).t('admin_videos')),
             Tab(text: L.of(context).t('photos')),
@@ -72,6 +74,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
         children: const [
           UsersTab(),
           AdminPostsTab(),
+          AdminCommentsTab(),
           AdminStoriesTab(),
           _VideosTab(),
           _PhotosTab(),

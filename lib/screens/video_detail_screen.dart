@@ -31,6 +31,7 @@ class VideoDetailScreen extends StatefulWidget {
 class _VideoDetailScreenState extends State<VideoDetailScreen> {
   VideoPlayerController? _controller;
   String? _error;
+  String? _errDetail;
   bool _loading = true;
   bool _liked = false;
   bool _favorite = false;
@@ -61,52 +62,73 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     });
   }
 
+  /// محاولة أولى، ولو فشلت محاولة تانية تلقائيًا (لينك منتهي أو نت متقطع)
+  /// قبل ما تظهر أي رسالة للمستخدم.
   Future<void> _load() async {
+    _errDetail = null;
     try {
-      final local = await UserDataService.downloadedFile(widget.video.id);
-      final bool isLocal = await local.exists();
-      _resumeMs = await UserDataService.progress(widget.user.uid, widget.video.id);
-
-      String? source;
-      if (isLocal) {
-        source = local.path;
-      } else if (widget.video.storagePath.isNotEmpty) {
-        source = await StorageService.signedVideoUrl(widget.video.storagePath);
-      } else {
-        source = await ContentService.videoUrl(widget.video.id);
-      }
-      if (source == null) {
+      await _start();
+      return;
+    } catch (e) {
+      _errDetail = e.toString();
+      if (e.toString().contains('subscription_required')) {
+        if (!mounted) return;
         setState(() {
-          _error = 'video_missing';
+          _error = 'subscribers_only';
           _loading = false;
         });
         return;
       }
-      final VideoPlayerController c = isLocal
-          ? VideoPlayerController.file(File(source))
-          : VideoPlayerController.networkUrl(Uri.parse(source));
-      await c.initialize();
-      if (_resumeMs > 3000) {
-        await c.seekTo(Duration(milliseconds: _resumeMs));
-      }
-      c.addListener(_onTick);
-      if (!mounted) {
-        await c.dispose();
-        return;
-      }
-      setState(() {
-        _controller = c;
-        _loading = false;
-      });
-      await c.play();
-      ContentService.bumpViews(widget.video.id);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    try {
+      await _start();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e.toString().contains('subscription_required') ? 'subscribers_only' : 'video_error';
+        _errDetail = e.toString();
         _loading = false;
       });
     }
+  }
+
+  Future<void> _start() async {
+    final local = await UserDataService.downloadedFile(widget.video.id);
+    final bool isLocal = await local.exists();
+    _resumeMs = await UserDataService.progress(widget.user.uid, widget.video.id);
+
+    String? source;
+    if (isLocal) {
+      source = local.path;
+    } else if (widget.video.storagePath.isNotEmpty) {
+      // لينك موقّع جديد في كل محاولة — عشان مايفشلش بسبب انتهاء الصلاحية.
+      source = await StorageService.signedVideoUrl(widget.video.storagePath);
+    } else {
+      source = await ContentService.videoUrl(widget.video.id);
+    }
+    if (source == null) {
+      throw Exception('video_missing');
+    }
+    final VideoPlayerController c = isLocal
+        ? VideoPlayerController.file(File(source))
+        : VideoPlayerController.networkUrl(Uri.parse(source));
+    await c.initialize().timeout(const Duration(seconds: 30));
+    if (_resumeMs > 3000) {
+      await c.seekTo(Duration(milliseconds: _resumeMs));
+    }
+    c.addListener(_onTick);
+    if (!mounted) {
+      await c.dispose();
+      return;
+    }
+    setState(() {
+      _controller = c;
+      _loading = false;
+    });
+    await c.play();
+    ContentService.bumpViews(widget.video.id);
   }
 
   DateTime _lastSave = DateTime.fromMillisecondsSinceEpoch(0);
@@ -191,7 +213,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     setState(() => _sending = true);
     try {
       final String nm = await ChatService.myName();
-      await CommentService.add(widget.video.id, widget.user.uid, widget.user.email, text, name: nm);
+      await CommentService.add(widget.video.id, widget.user.uid, widget.user.email, text,
+          name: nm, videoTitle: widget.video.title);
       _commentCtrl.clear();
     } catch (_) {
       if (mounted) {
@@ -288,12 +311,23 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(t.t(_error!), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+                if (_errDetail != null && _errDetail!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _errDetail!,
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.muted, fontSize: 10.5),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 GhostButton(
                   label: t.t('retry'),
                   onPressed: () {
                     setState(() {
                       _error = null;
+                      _errDetail = null;
                       _loading = true;
                     });
                     _load();

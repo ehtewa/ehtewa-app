@@ -10,6 +10,7 @@ import '../services/invite_service.dart';
 import '../services/share_service.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
+import '../widgets/notify_bell.dart';
 import '../widgets/ui.dart';
 import 'admin_screen.dart';
 import 'downloads_screen.dart';
@@ -324,23 +325,7 @@ class HomeScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(tr('الإشعارات هتتضاف في التحديث الجاي.'))),
-                        );
-                      },
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: C.card,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: C.line),
-                        ),
-                        child: Icon(Icons.notifications_none_rounded, color: C.text, size: 20),
-                      ),
-                    ),
+                    NotifyBell(user: user),
                     SizedBox(width: 10),
                     GestureDetector(
                       onTap: () => _openAccount(context),

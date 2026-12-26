@@ -75,6 +75,11 @@ jobs:
               'builtAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
               'download': 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk',
           }
+          import re as _re
+          _pub = open('pubspec.yaml', encoding='utf-8').read()
+          _m = _re.search(r'^version:\s*([0-9.]+)\+([0-9]+)', _pub, _re.M)
+          data['version'] = _m.group(1) if _m else ''
+          data['build'] = int(_m.group(2)) if _m else 0
           with open('docs/latest.json', 'w', encoding='utf-8') as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
           PY

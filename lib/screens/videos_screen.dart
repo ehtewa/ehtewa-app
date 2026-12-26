@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/content_service.dart';
 import '../theme.dart';
+import '../widgets/notify_bell.dart';
 import '../widgets/ui.dart';
 import 'stories_screen.dart';
 import 'video_detail_screen.dart';
@@ -39,6 +40,8 @@ class _VideosScreenState extends State<VideosScreen> {
               padding: EdgeInsets.fromLTRB(16, 12, 16, 6),
               child: Row(
                 children: [
+                  NotifyBell(user: widget.user),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models.dart';
 import 'chat_service.dart';
+import 'notification_service.dart';
 
 class AuthService {
   static FirebaseAuth get _auth => FirebaseAuth.instance;
@@ -44,6 +47,12 @@ class AuthService {
       'name': name,
       'email': cleanEmail,
     }, SetOptions(merge: true)).catchError((Object _) {});
+    unawaited(NotificationService.push(
+      toUid: kAdminUid,
+      type: 'signup',
+      text: 'مستخدم جديد سجّل: $cleanEmail',
+      fromName: name,
+    ));
   }
 
   /// Web client ID من إعدادات Firebase — لازم على أندرويد عشان الـ idToken.
@@ -85,6 +94,12 @@ class AuthService {
       'name': name.isNotEmpty ? name : ChatMsg.defaultNameFor(u.uid),
       'email': (u.email ?? '').toLowerCase(),
     }, SetOptions(merge: true)).catchError((Object _) {});
+    unawaited(NotificationService.push(
+      toUid: kAdminUid,
+      type: 'signup',
+      text: 'مستخدم جديد سجّل: ${(u.email ?? '').toLowerCase()}',
+      fromName: name,
+    ));
     return true;
   }
 

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models.dart';
 import 'chat_service.dart';
+import 'notification_service.dart';
 
 class CommentItem {
   final String id;
@@ -84,7 +85,8 @@ class CommentService {
     });
   }
 
-  static Future<void> add(String videoId, String uid, String email, String text, {String name = ''}) async {
+  static Future<void> add(String videoId, String uid, String email, String text,
+      {String name = '', String videoTitle = ''}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     await _db.collection('videos').doc(videoId).collection('comments').add({
@@ -99,6 +101,15 @@ class CommentService {
     } catch (_) {}
     if (uid != kAdminUid) {
       unawaited(ChatService.notifyUser(kAdminUid, 'علّق على فيديو: $trimmed', 'comment'));
+      unawaited(NotificationService.push(
+        toUid: kAdminUid,
+        type: 'comment',
+        text: 'علّق على فيديو: $trimmed',
+        targetType: 'video',
+        targetId: videoId,
+        targetTitle: videoTitle,
+        fromName: name,
+      ));
     }
   }
 

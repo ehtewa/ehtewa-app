@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'storage_service.dart';
+import '../models.dart';
+import 'notification_service.dart';
 
 class InviteCode {
   final String code;
@@ -61,5 +65,13 @@ class InviteService {
     return code;
   }
 
-  static Future<int> redeem(String code) => StorageService.redeemInvite(code.trim().toUpperCase());
+  static Future<int> redeem(String code) async {
+    final int days = await StorageService.redeemInvite(code.trim().toUpperCase());
+    unawaited(NotificationService.push(
+      toUid: kAdminUid,
+      type: 'subscribe',
+      text: 'اشترك أو جدّد بكود دعوة ($days يوم)',
+    ));
+    return days;
+  }
 }

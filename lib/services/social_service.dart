@@ -4,9 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import 'chat_service.dart';
 import 'net.dart';
+import 'notification_service.dart';
 
 /// كل حاجة اجتماعية: الصفحة الشخصية، المنشورات، اللايكات، التعليقات،
 /// المتابعة، وأدوات الأدمن على المنشورات والمستخدمين.
@@ -256,6 +258,18 @@ class SocialService {
         .map((DocumentSnapshot<Map<String, dynamic>> d) => d.exists);
   }
 
+  static Future<PostItem?> postById(String id) async {
+    if (id.isEmpty) return null;
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> d =
+          await _db.collection('posts').doc(id).get();
+      if (!d.exists) return null;
+      return PostItem.fromDoc(d);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> setLike(String postId, bool like) async {
     final String uid = _uid;
     if (uid.isEmpty || postId.isEmpty) return;
@@ -266,6 +280,18 @@ class SocialService {
     if (like) {
       await likeRef.set(<String, dynamic>{'createdAt': FieldValue.serverTimestamp()});
       await post.update(<String, dynamic>{'likeCount': FieldValue.increment(1)});
+      try {
+        final Map<String, dynamic>? pd = (await post.get()).data();
+        final String owner = (pd?['uid'] ?? '').toString();
+        unawaited(NotificationService.push(
+          toUid: owner,
+          type: 'like',
+          text: tr('عمل لايك على منشورك'),
+          targetType: 'post',
+          targetId: postId,
+          targetTitle: (pd?['text'] ?? '').toString(),
+        ));
+      } catch (_) {}
     } else {
       await likeRef.delete();
       await post.update(<String, dynamic>{'likeCount': FieldValue.increment(-1)});
@@ -302,6 +328,18 @@ class SocialService {
     });
     try {
       await post.update(<String, dynamic>{'commentCount': FieldValue.increment(1)});
+    } catch (_) {}
+    try {
+      final Map<String, dynamic>? pd = (await post.get()).data();
+      final String owner = (pd?['uid'] ?? '').toString();
+      unawaited(NotificationService.push(
+        toUid: owner,
+        type: 'comment',
+        text: '${tr('علّق على منشورك')}: $trimmed',
+        targetType: 'post',
+        targetId: postId,
+        targetTitle: (pd?['text'] ?? '').toString(),
+      ));
     } catch (_) {}
   }
 
