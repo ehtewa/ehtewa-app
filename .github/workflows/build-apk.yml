@@ -98,11 +98,23 @@ jobs:
           data['build'] = int(_m.group(2)) if _m else 0
           with open('docs/latest.json', 'w', encoding='utf-8') as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
+          # مانيفست صغير للنسخة — التطبيق بيقراه عشان «تحقق من التحديث»
+          manifest = {
+              'versionName': data['version'],
+              'versionCode': data['build'],
+              'url': 'https://ehtewa.github.io/ehtewa-app/app-latest.apk',
+              'sha256': sha,
+              'size': size,
+              'asset': data['asset'],
+              'builtAt': data['builtAt'],
+          }
+          with open('docs/version.json', 'w', encoding='utf-8') as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
           PY
           cp build/app/outputs/flutter-apk/app-release.apk docs/app-latest.apk
           git config user.name "ehtewa-build"
           git config user.email "build@users.noreply.github.com"
-          git add docs/latest.json docs/app-latest.apk
+          git add docs/latest.json docs/version.json docs/app-latest.apk
           if git diff --cached --quiet; then
             echo "no metadata change"
           else

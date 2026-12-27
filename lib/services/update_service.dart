@@ -36,28 +36,48 @@ class UpdateService {
   static Stream<double> get progress => _progress.stream;
 
   static Future<UpdateInfo?> check() async {
+    // مانيفست النسخة (version.json) هو المصدر الأول، وlatest.json احتياطي
+    // لو المانيفست مش موجود أو مش قاري، عشان محدش يعلق على نسخة قديمة.
+    Map<String, dynamic>? d = await _readJson(kVersionJsonUrl);
+    if (d != null) {
+      final String v = (d['versionName'] ?? d['version'] ?? '').toString();
+      final int b = ((d['versionCode'] ?? d['build']) as num?)?.toInt() ?? 0;
+      if (v.isEmpty || b <= 0) d = null;
+    }
+    d ??= await _readJson(kLatestJsonUrl);
+    if (d == null) return null;
     try {
-      final http.Response res = await http
-          .get(Uri.parse('$kLatestJsonUrl?t=${DateTime.now().millisecondsSinceEpoch}'))
-          .timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) return null;
-      final Map<String, dynamic> d = jsonDecode(res.body) as Map<String, dynamic>;
-      final int build = (d['build'] as num?)?.toInt() ?? 0;
+      final String vName = (d['versionName'] ?? d['version'] ?? '').toString();
+      final int build = ((d['versionCode'] ?? d['build']) as num?)?.toInt() ?? 0;
       if (build <= kAppBuild) {
         latest = null;
         _info.add(null);
         return null;
       }
+      final String url = (d['url'] ?? d['download'] ?? kApkUrl).toString();
       final UpdateInfo info = UpdateInfo(
         build: build,
-        version: (d['version'] ?? '').toString(),
-        url: kApkUrl,
+        version: vName,
+        url: url.isNotEmpty ? url : kApkUrl,
         size: (d['size'] as num?)?.toInt() ?? 0,
         sha256: (d['sha256'] ?? '').toString().toLowerCase(),
       );
       latest = info;
       _info.add(info);
       return info;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> _readJson(String url) async {
+    try {
+      final http.Response res = await http
+          .get(Uri.parse('$url?t=${DateTime.now().millisecondsSinceEpoch}'))
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return null;
+      final Object? o = jsonDecode(res.body);
+      return o is Map<String, dynamic> ? o : null;
     } catch (_) {
       return null;
     }

@@ -183,7 +183,8 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
               )
             : null,
         actions: [
-          if (p != null)
+          // المشاركة للمحتوى المجاني بس — المقفول مالوش شير خالص.
+          if (p != null && p.isFree)
             IconButton(
               icon: const Icon(Icons.share_rounded, size: 20),
               onPressed: () => SharePlus.instance.share(

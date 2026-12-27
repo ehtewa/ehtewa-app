@@ -60,7 +60,7 @@ class AdminService {
     await _db.collection('photoLinks').doc(ref.id).set(<String, dynamic>{'url': url});
     await SocialService.createContentPost(
       text: title.trim(),
-      type: 'image',
+      type: 'photo',
       thumb: url,
       photoId: ref.id,
       isFree: isFree,
