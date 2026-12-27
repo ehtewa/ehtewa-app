@@ -7,6 +7,7 @@ on:
     paths-ignore:
       - 'docs/**'
       - 'tool/**'
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
@@ -49,6 +50,10 @@ jobs:
         run: flutter pub get
       - name: Build release APK
         run: flutter build apk --release
+      - name: Regression check (share previews, auth, likes, comments, notifications, download)
+        env:
+          FIREBASE_ACCESS_TOKEN: ${{ secrets.FIREBASE_ACCESS_TOKEN }}
+        run: python3 tool/regression_check.py
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
