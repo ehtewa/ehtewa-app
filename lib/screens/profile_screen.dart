@@ -15,6 +15,7 @@ import '../widgets/ui.dart';
 import 'dm_screen.dart';
 import 'post_detail_screen.dart';
 import 'settings_screen.dart';
+import 'subscribe_screen.dart';
 
 /// الصفحة الشخصية لأي مشترك: غلاف، صورة، بايو، متابعين، ومنشوراته.
 class ProfileScreen extends StatefulWidget {
@@ -231,6 +232,76 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+
+  /// حالة الاشتراك: باقي كام يوم، وتنبيه قبل ما يخلص.
+  Widget _subscriptionCard() {
+    final AppUser u = widget.user;
+    final bool active = u.isSubscriber;
+    final int days = u.daysLeft;
+    final bool endingSoon = active && days <= 3;
+    final Color accent = !active
+        ? C.orange
+        : (endingSoon ? const Color(0xFFFFC24B) : const Color(0xFF3DD68C));
+    final String title;
+    final String subtitle;
+    if (!active) {
+      title = tr('مش مشترك');
+      subtitle = tr('اشترك عشان تشوف الفيديوهات والصور المخصصة للمشتركين.');
+    } else if (endingSoon) {
+      title = tr('اشتراكك هينتهي قريب');
+      subtitle = '${tr('باقي')} $days ${tr('يوم')}';
+    } else {
+      title = tr('اشتراكك فعّال');
+      subtitle = '${tr('باقي')} $days ${tr('يوم')}';
+    }
+    final DateTime? end = u.subscriptionEnd;
+    final String endText = end == null
+        ? ''
+        : '${tr('بينتهي')} ${end.day}/${end.month}/${end.year}';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 4, 18, 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: endingSoon || !active ? accent.withValues(alpha: 0.5) : C.line),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            !active
+                ? Icons.lock_outline_rounded
+                : (endingSoon ? Icons.warning_amber_rounded : Icons.verified_rounded),
+            color: accent,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title,
+                    style: TextStyle(color: accent, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(
+                  endText.isEmpty ? subtitle : '$subtitle · $endText',
+                  style: const TextStyle(color: C.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          if (!active)
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => SubscribeScreen(user: widget.user)),
+              ),
+              child: Text(tr('اشترك'), style: const TextStyle(color: C.orange, fontSize: 13)),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final L t = L.of(context);
@@ -288,6 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 42),
+                  if (_mine) _subscriptionCard(),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: Column(

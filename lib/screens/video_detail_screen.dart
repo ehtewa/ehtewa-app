@@ -190,23 +190,52 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     super.dispose();
   }
 
+  double _progress = 0;
+  bool _cancelDownload = false;
+
   Future<void> _download() async {
-    setState(() => _downloading = true);
+    setState(() {
+      _downloading = true;
+      _progress = 0;
+      _cancelDownload = false;
+    });
+    final String vid = widget.video.id;
     try {
       String? url;
       if (widget.video.storagePath.isNotEmpty) {
         url = await StorageService.signedVideoUrl(widget.video.storagePath);
       } else {
-        url = await ContentService.videoUrl(widget.video.id);
+        url = await ContentService.videoUrl(vid);
       }
       if (url == null) throw Exception('no_url');
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 5));
+      final http.Client client = http.Client();
+      final http.StreamedResponse res =
+          await client.send(http.Request('GET', Uri.parse(url))).timeout(const Duration(minutes: 2));
       if (res.statusCode >= 300) throw Exception('download ${res.statusCode}');
-      final file = await UserDataService.downloadedFile(widget.video.id);
-      await file.writeAsBytes(res.bodyBytes);
+      final int total = res.contentLength ?? 0;
+      final File file = await UserDataService.downloadedFile(vid);
+      final IOSink sink = file.openWrite();
+      int got = 0;
+      await for (final List<int> chunk in res.stream) {
+        if (_cancelDownload) {
+          await sink.close();
+          client.close();
+          try {
+            await file.delete();
+          } catch (_) {}
+          if (mounted) setState(() { _downloading = false; _progress = 0; });
+          return;
+        }
+        sink.add(chunk);
+        got += chunk.length;
+        if (total > 0 && mounted) setState(() => _progress = got / total);
+      }
+      await sink.flush();
+      await sink.close();
+      client.close();
       await UserDataService.saveDownloadMeta(
         widget.user.uid,
-        widget.video.id,
+        vid,
         title: widget.video.title,
         thumb: widget.video.thumb,
         durationSec: widget.video.durationSec,
@@ -215,12 +244,18 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
       setState(() {
         _downloaded = true;
         _downloading = false;
+        _progress = 0;
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('downloaded'))));
     } catch (_) {
       if (!mounted) return;
-      setState(() => _downloading = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).t('video_error'))));
+      setState(() {
+        _downloading = false;
+        _progress = 0;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('التحميل مكملش — اتأكد من النت وجرّب تاني'))),
+      );
     }
   }
 
@@ -414,10 +449,42 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     );
   }
 
+  /// نص الشير: عنوان الفيديو ووصفه المختصر.
+  String get _shareText {
+    final String title = widget.video.title.trim().isEmpty ? tr('فيديو على احتواء') : widget.video.title.trim();
+    final String d = widget.video.description.trim();
+    final String desc = d.isEmpty ? '' : '\n${d.length > 90 ? '${d.substring(0, 90)}…' : d}';
+    return '$title$desc\nاحتواء';
+  }
+
   Widget _actions(L t) {
     // المجاني بيتحمّل ويتشير، والمقفول مالوش تحميل ولا شير خالص.
     final bool canShare = widget.video.isFree;
     final bool canDownload = widget.video.isFree;
+    if (_downloading && canDownload) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: _progress > 0 ? _progress : null,
+                  minHeight: 6,
+                  backgroundColor: C.line,
+                  color: C.orange,
+                ),
+              ),
+              const SizedBox(width: 10),
+              TextButton(
+                onPressed: () => setState(() => _cancelDownload = true),
+                child: Text(tr('إلغاء'), style: const TextStyle(color: C.orange, fontSize: 12.5)),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
         _actionChip(
@@ -457,7 +524,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             active: false,
             onTap: () => showShareSheet(
               context,
-              widget.video.title,
+              _shareText,
               DeepLinkService.linkFor(widget.video.id),
             ),
           ),
@@ -480,17 +547,19 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         if (canDownload)
           _actionChip(
             icon: _downloaded ? Icons.download_done_rounded : Icons.download_rounded,
-            label: _downloading ? t.t('downloading') : (_downloaded ? t.t('downloaded') : t.t('download')),
+            label: _downloading
+                ? '${(_progress * 100).round()}% — إلغاء'
+                : (_downloaded ? t.t('downloaded') : t.t('download')),
             active: _downloaded,
-            onTap: _downloading
-                ? null
-                : () {
-                    if (_downloaded) {
-                      _removeDownload();
-                    } else {
-                      _download();
-                    }
-                  },
+            onTap: () {
+              if (_downloading) {
+                _cancelDownload = true;
+              } else if (_downloaded) {
+                _removeDownload();
+              } else {
+                _download();
+              }
+            },
           ),
       ],
     );

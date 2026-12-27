@@ -116,8 +116,9 @@ class AuthService {
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
+  /// كل رسالة خطأ بتوصل للمستخدم بالعربي — مفيش أي كود أو نص إنجليزي.
   static String errorText(Object e) {
-    final s = e.toString();
+    final s = e.toString().toLowerCase();
     if (s.contains('email-already-in-use')) return 'الإيميل ده متسجل قبل كده. جرّب تدخل.';
     if (s.contains('invalid-email')) return 'الإيميل مش صح.';
     if (s.contains('weak-password')) return 'الباسورد قصير — ٦ حروف على الأقل.';
@@ -125,9 +126,19 @@ class AuthService {
       return 'الإيميل أو الباسورد غلط.';
     }
     if (s.contains('user-not-found')) return 'مفيش حساب بالإيميل ده.';
+    if (s.contains('user-disabled')) return 'الحساب ده متوقف. كلّم الإدارة.';
     if (s.contains('too-many-requests')) return 'محاولات كتير — استنى شوية وجرّب تاني.';
-    if (s.contains('network')) return 'النت مش شغال. اتأكد من الاتصال وجرّب تاني.';
+    if (s.contains('operation-not-allowed')) return 'الدخول بالإيميل مش متاح دلوقتي. جرّب الدخول بجوجل.';
+    if (s.contains('account-exists-with-different-credential')) {
+      return 'الإيميل ده متسجل بطريقة تانية. جرّب الدخول بالإيميل والباسورد.';
+    }
+    if (s.contains('requires-recent-login')) return 'لأمان الحساب، سجّل خروج وادخل تاني وجرّب.';
+    if (s.contains('network') || s.contains('timeout') || s.contains('socket')) {
+      return 'النت مش شغال. اتأكد من الاتصال وجرّب تاني.';
+    }
     if (s.contains('permission-denied')) return 'مش مسموح بالعملية دي.';
-    return 'حصلت مشكلة: $s';
+    if (s.contains('google-no-token')) return 'جوجل مدّاش بيانات كاملة. جرّب تدخل بجوجل تاني.';
+    if (s.contains('canceled') || s.contains('cancelled')) return 'العملية اتلغت.';
+    return 'حصلت مشكلة مؤقتة — جرّب تاني بعد شوية.';
   }
 }

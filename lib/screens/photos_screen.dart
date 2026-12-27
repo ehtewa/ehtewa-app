@@ -115,7 +115,7 @@ class PhotosScreen extends StatelessWidget {
                                       child: GestureDetector(
                                         onTap: () => SharePlus.instance.share(
                                           ShareParams(
-                                            text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
+                                            text: '${p.title.trim().isNotEmpty ? p.title.trim() : tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
                                           ),
                                         ),
                                         child: Container(

@@ -155,7 +155,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
             ),
             if (p.isFree)
             TextButton.icon(
-              onPressed: () => showShareSheet(context, tr('صورة من احتواء'), DeepLinkService.photoLinkFor(p.id)),
+              onPressed: () => showShareSheet(context, _shareText(p), DeepLinkService.photoLinkFor(p.id)),
               icon: const Icon(Icons.share_rounded, size: 19, color: C.muted),
               label: Text(tr('مشاركة'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
             ),
@@ -164,6 +164,16 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
         ),
       ),
     );
+  }
+
+  /// نص الشير: عنوان الصورة (أو وصف قصير) وتاريخها — مش رسالة عامة.
+  String _shareText(PhotoItem p) {
+    final String title = p.title.trim();
+    final String base = title.isNotEmpty ? title : tr('صورة من احتواء');
+    final DateTime? d = p.createdAt;
+    if (d == null) return base;
+    final String date = '${d.day}/${d.month}/${d.year}';
+    return '$base\n$date · احتواء';
   }
 
   @override
@@ -188,7 +198,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
             IconButton(
               icon: const Icon(Icons.share_rounded, size: 20),
               onPressed: () => SharePlus.instance.share(
-                ShareParams(text: '${tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}'),
+                ShareParams(text: '${_shareText(p)}\n${DeepLinkService.photoLinkFor(p.id)}'),
               ),
             ),
         ],
