@@ -1,9 +1,9 @@
 {
-  "versionName": "1.0.8",
-  "versionCode": 9,
+  "versionName": "1.0.9",
+  "versionCode": 10,
   "url": "https://ehtewa.github.io/ehtewa-app/app-latest.apk",
-  "sha256": "d3bbe59ab52e3c4217f9d28d80394210eff1fc52cbc52f92b5a8772af2acedc0",
-  "size": 64920797,
-  "asset": "app-1.0.8-9.apk",
-  "builtAt": "2026-12-27T03:17:27.886235+00:00"
+  "sha256": "0b4a9f008cedda0540655b3ee3894a4e35ce6e694f86acab2771309ab51dff8c",
+  "size": 64920889,
+  "asset": "app-1.0.9-10.apk",
+  "builtAt": "2026-12-27T04:17:57.434835+00:00"
 }
