@@ -11,6 +11,7 @@ import '../widgets/comments_sheet.dart';
 import '../services/comment_service.dart';
 import '../services/photo_social.dart';
 import '../services/save_service.dart';
+import '../widgets/likes_sheet.dart';
 import '../widgets/social_actions.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
@@ -102,9 +103,18 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
                         size: 20,
                         color: liked ? C.orange : C.muted,
                       ),
-                      label: Text(
-                        (cnt.data ?? 0) > 0 ? '${cnt.data}' : tr('إعجاب'),
-                        style: TextStyle(fontSize: 12.5, color: liked ? C.orange : C.muted),
+                      label: GestureDetector(
+                        // الضغط على العدد بيفتح قايمة اللي عملوا لايك
+                        onTap: () => showLikesSheet(
+                          context,
+                          contentId: p.id,
+                          title: p.title,
+                          meUid: widget.user.uid,
+                        ),
+                        child: Text(
+                          (cnt.data ?? 0) > 0 ? '${cnt.data}' : tr('إعجاب'),
+                          style: TextStyle(fontSize: 12.5, color: liked ? C.orange : C.muted),
+                        ),
                       ),
                     );
                   },

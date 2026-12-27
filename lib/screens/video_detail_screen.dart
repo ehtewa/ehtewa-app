@@ -16,6 +16,7 @@ import '../services/content_service.dart';
 import '../services/storage_service.dart';
 import '../services/user_data_service.dart';
 import '../theme.dart';
+import '../widgets/likes_sheet.dart';
 import '../widgets/social_actions.dart';
 import '../widgets/ui.dart';
 import 'subscribe_screen.dart';
@@ -491,6 +492,13 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
           icon: _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           label: compactNumber(widget.video.likes + (_liked ? 1 : 0)),
           active: _liked,
+          // الضغط على العدد بيفتح قايمة اللي عملوا لايك، والضغط على القلب بيعمل لايك
+          onLabelTap: () => showLikesSheet(
+            context,
+            contentId: widget.video.id,
+            title: widget.video.title,
+            meUid: widget.user.uid,
+          ),
           onTap: () async {
             final next = !_liked;
             setState(() => _liked = next);
@@ -570,6 +578,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     required String label,
     required bool active,
     VoidCallback? onTap,
+    VoidCallback? onLabelTap,
   }) {
     return Expanded(
       child: GestureDetector(
@@ -587,11 +596,14 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
               Icon(icon, size: 16, color: active ? C.orange : C.muted),
               const SizedBox(width: 5),
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: active ? C.orange : C.muted, fontWeight: FontWeight.w600),
+                child: GestureDetector(
+                  onTap: onLabelTap,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: active ? C.orange : C.muted, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ],
