@@ -128,6 +128,11 @@ jobs:
             echo "no metadata change"
           else
             git commit -m "تحديث بيانات صفحة التحميل: $SHA"
-            git push origin HEAD:main
+            # ممكن يكون حد دفع كوميت تاني أثناء البناء — بنعمل rebase ونجرّب كذا مرة
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push origin HEAD:main && break
+              echo "push attempt $i failed, retrying"
+              sleep 5
+            done
           fi
           gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true
