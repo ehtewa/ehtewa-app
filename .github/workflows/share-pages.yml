@@ -5,7 +5,7 @@ name: Share pages
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 2 * * *'
+    - cron: '*/15 * * * *'
   push:
     branches: [main]
     paths:
