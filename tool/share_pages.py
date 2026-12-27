@@ -150,7 +150,11 @@ def main():
             fallback = 'فيديو على احتواء' if kind == 'v' else 'صورة على احتواء'
             title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
             title = title or fallback
-            desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
+            raw_desc = val(f, 'description').strip()
+            if kind == 'v':
+                desc = clean(raw_desc, f'شاهد «{raw_title or "الفيديو"}» جوه تطبيق احتواء — فيديوهات وتمارين واشتراك.')
+            else:
+                desc = clean(raw_desc, f'شاهد «{raw_title or "الصورة"}» جوه تطبيق احتواء.')
             image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
             write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
