@@ -54,10 +54,12 @@ PAGE = """<!doctype html>
 <meta property="og:image" content="{image}">
 <meta property="og:image:secure_url" content="{image}">
 <meta property="og:image:alt" content="{title}">
+<meta property="og:image:type" content="image/jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{image}">
+<meta name="twitter:image:alt" content="{title}">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="icon" href="../icon.png">
 <style>
@@ -146,7 +148,8 @@ def main():
             kind = 'v' if val(f, 'type') == 'video' else 'p'
             raw_title = val(f, 'title').strip()
             fallback = 'فيديو على احتواء' if kind == 'v' else 'صورة على احتواء'
-            title = f'{raw_title} — احتواء' if raw_title else fallback
+            title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
+            title = title or fallback
             desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
             image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
@@ -161,7 +164,8 @@ def main():
             doc_id = doc['name'].split('/')[-1]
             f = doc.get('fields', {})
             raw_title = val(f, 'title').strip()
-            title = f'{raw_title} — احتواء' if raw_title else fallback
+            title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
+            title = title or fallback
             desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
             image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'

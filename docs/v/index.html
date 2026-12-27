@@ -55,6 +55,7 @@
     if (/android|iphone|ipad/i.test(navigator.userAgent)) {
       setTimeout(function(){ location.href = deep; }, 350);
     }
+    try { history.replaceState(null, '', '/ehtewa-app/v/' + encodeURIComponent(id) + '.html'); } catch (e) {}
   } else {
     thumb.style.display = 'none';
   }

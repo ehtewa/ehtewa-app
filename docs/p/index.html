@@ -6,6 +6,8 @@
 <title>صورة على احتواء</title>
 <meta property="og:title" content="صورة على احتواء">
 <meta property="og:description" content="افتح الصورة جوه تطبيق احتواء.">
+<meta property="og:image" content="https://ehtewa.github.io/ehtewa-app/icon.png">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="../icon.png">
 <style>
   @font-face{font-family:Cairo;src:url(../fonts/Cairo-700.ttf) format("truetype");font-weight:700;font-display:swap}
@@ -41,6 +43,7 @@
     var deep = 'ehtewa://photo/' + encodeURIComponent(id);
     open.href = deep;
     if (/android|iphone|ipad/i.test(navigator.userAgent)) setTimeout(function(){ location.href = deep; }, 350);
+    try { history.replaceState(null, '', '/ehtewa-app/p/' + encodeURIComponent(id) + '.html'); } catch (e) {}
   } else { thumb.style.display = 'none'; }
 </script>
 </body>

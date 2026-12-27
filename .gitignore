@@ -11,3 +11,4 @@ android/key.properties
 android/local.properties
 build/
 local.properties
+supabase/.temp/

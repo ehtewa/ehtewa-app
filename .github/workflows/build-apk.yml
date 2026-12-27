@@ -6,6 +6,7 @@ on:
     # كوميتات الدوكس (بيانات التحميل وصفحات المعاينة) مش محتاجة بناء APK جديد
     paths-ignore:
       - 'docs/**'
+      - 'tool/**'
   workflow_dispatch:
 
 permissions:
