@@ -36,11 +36,13 @@ class AuthService {
     );
     final uid = cred.user!.uid;
     final String cleanEmail = email.trim().toLowerCase();
-    await _db.collection('users').doc(uid).set(<String, dynamic>{
-      'email': cleanEmail,
-      'createdAt': FieldValue.serverTimestamp(),
-      'subscriptionEnd': null,
-    });
+    try {
+      await _db.collection('users').doc(uid).set(<String, dynamic>{
+        'email': cleanEmail,
+        'createdAt': FieldValue.serverTimestamp(),
+        'subscriptionEnd': null,
+      });
+    } catch (_) {}
     // اسم مقروء للشات — من غير ما يبان الإيميل لحد
     final String name = ChatMsg.defaultNameFor(uid);
     await _db.collection('publicReads').doc(uid).set(<String, dynamic>{
@@ -85,11 +87,14 @@ class AuthService {
     final User? u = uc.user;
     if (u == null) return false;
     final String name = (u.displayName ?? '').trim();
-    await _db.collection('users').doc(u.uid).set(<String, dynamic>{
-      'email': (u.email ?? '').toLowerCase(),
-      'createdAt': FieldValue.serverTimestamp(),
-      'subscriptionEnd': null,
-    }, SetOptions(merge: true));
+    // مبنكتبش subscriptionEnd هنا: المستند ممكن يكون موجود أصلًا (حساب جوجل قديم)
+    // والقاعدة بتمنع صاحب الحساب من تعديل الاشتراك، وأي فشل هنا مايقفّلش الدخول.
+    try {
+      await _db.collection('users').doc(u.uid).set(<String, dynamic>{
+        'email': (u.email ?? '').toLowerCase(),
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
     await _db.collection('publicReads').doc(u.uid).set(<String, dynamic>{
       'name': name.isNotEmpty ? name : ChatMsg.defaultNameFor(u.uid),
       'email': (u.email ?? '').toLowerCase(),
