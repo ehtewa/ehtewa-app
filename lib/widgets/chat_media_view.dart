@@ -32,7 +32,7 @@ class ChatMediaView extends StatelessWidget {
             onTap: () => _openFull(context, url),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(url, height: 180, fit: BoxFit.cover),
+              child: Image.network(url, height: 180, fit: BoxFit.cover, cacheWidth: 720),
             ),
           );
         },
@@ -87,7 +87,7 @@ class ChatMediaView extends StatelessWidget {
       builder: (BuildContext ctx) => Dialog(
         backgroundColor: Colors.black,
         insetPadding: const EdgeInsets.all(10),
-        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+        child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain, cacheWidth: 1080)),
       ),
     );
   }

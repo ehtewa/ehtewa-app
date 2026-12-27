@@ -16,6 +16,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _signUp = false;
+  bool _showPass = false;
   bool _googleBusy = false;
   bool _loading = false;
   String? _error;
@@ -121,7 +122,22 @@ class _AuthScreenState extends State<AuthScreen> {
                 label: tr('الباسورد'),
                 controller: _password,
                 hint: tr('٦ حروف على الأقل'),
-                obscure: true,
+                obscure: !_showPass,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => setState(() => _showPass = !_showPass),
+                  child: Text(
+                    _showPass ? tr('خفي الباسورد') : tr('شوف الباسورد'),
+                    style: const TextStyle(color: C.muted, fontSize: 12),
+                  ),
+                ),
               ),
               if (_error != null) ...[
                 SizedBox(height: 14),
@@ -136,17 +152,16 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
               SizedBox(height: 22),
+              GhostButton(
+                label: tr('الدخول بحساب جوجل (أسهل وأسرع)'),
+                icon: Icons.g_mobiledata,
+                onPressed: (_loading || _googleBusy) ? null : _google,
+              ),
+              SizedBox(height: 14),
               PrimaryButton(
                 label: _signUp ? tr('إنشاء الحساب') : tr('دخول'),
                 loading: _loading,
                 onPressed: _submit,
-              ),
-
-              SizedBox(height: 14),
-              GhostButton(
-                label: tr('الدخول بحساب جوجل'),
-                icon: Icons.g_mobiledata,
-                onPressed: (_loading || _googleBusy) ? null : _google,
               ),
               if (_googleBusy) ...[
                 SizedBox(height: 10),
