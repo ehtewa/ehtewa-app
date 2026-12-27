@@ -19,11 +19,13 @@ class DeepLinkService {
   static String? pendingPhoto;
 
   /// صفحة ثابتة لكل فيديو فيها كارت معاينة (صورة وعنوان الفيديو).
-  static String linkFor(String videoId) => '$pageBase?id=$videoId';
+  /// العنوان بصيغة /v/<id>.html عشان واتساب/فيسبوك يقرأوا og:title وog:image
+  /// بتاع الفيديو نفسه (صفحة ?id= واحدة لكل اللينكات فمعاينتها عامة).
+  static String linkFor(String videoId) => '$pageBase$videoId.html';
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
-      'https://ehtewa.github.io/ehtewa-app/p/?id=$photoId';
+      'https://ehtewa.github.io/ehtewa-app/p/$photoId.html';
 
   static Future<void> init() async {
     try {

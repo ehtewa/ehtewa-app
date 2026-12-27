@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احتواء</title>
+<meta property="og:site_name" content="احتواء">
+<meta property="og:title" content="محتوى على احتواء">
+<meta property="og:description" content="افتح المحتوى جوه تطبيق احتواء.">
+<meta property="og:image" content="https://ehtewa.github.io/ehtewa-app/icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="/ehtewa-app/icon.png">
+<style>
+  :root{--bg:#0a0a0c;--card:#141418;--orange:#ff4b2b;--text:#f7f7f8;--muted:#8b8b93;--line:#26262c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,Tahoma,sans-serif;
+       display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center}
+  h1{font-size:19px;margin:0 0 10px}
+  p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 16px}
+  .btn{display:block;width:100%;padding:15px;border-radius:14px;background:var(--orange);color:#fff;font-weight:700;
+       font-size:16px;text-decoration:none;margin-bottom:10px}
+  .btn2{background:transparent;border:1px solid var(--line);color:var(--text);font-size:14px;padding:13px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>محتوى على احتواء</h1>
+  <p>لو الصفحة مش موجودة، المحتوى ده لسه بيتجهّز. جرّب تفتحه من التطبيق.</p>
+  <a class="btn" id="open" href="https://ehtewa.github.io/ehtewa-app/">افتح تطبيق احتواء</a>
+  <a class="btn btn2" href="https://ehtewa.github.io/ehtewa-app/">حمّل التطبيق</a>
+</div>
+<script>
+  var m = location.pathname.match(/\/(v|p)\/([A-Za-z0-9_-]+?)(\.html)?$/);
+  if (m) {
+    var deep = 'ehtewa://' + (m[1] === 'v' ? 'video' : 'photo') + '/' + m[2];
+    document.getElementById('open').href = deep;
+    if (/android|iphone|ipad/i.test(navigator.userAgent)) setTimeout(function(){ location.href = deep; }, 600);
+  }
+</script>
+</body>
+</html>
