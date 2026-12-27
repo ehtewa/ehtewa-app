@@ -62,6 +62,13 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // كروت المعاينة العامة: بتتقرأ من غير تسجيل دخول عشان صفحات الشير
+    // (og:title / og:image) تتولد تلقائيًا في البيلد.
+    match /shareCards/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /videoLinks/{id} {
       allow read: if isSub() || isAdmin();
       allow write: if isAdmin();

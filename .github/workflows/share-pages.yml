@@ -1,0 +1,39 @@
+name: Share pages
+
+# بيولّد صفحة معاينة لكل فيديو وصورة (og:title / og:image) من مجموعة
+# shareCards العامة — من غير أي سر، بمفتاح الويب العام.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'tool/share_pages.py'
+
+permissions:
+  contents: write
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Generate share pages
+        run: python3 tool/share_pages.py
+      - name: Commit changed pages
+        run: |
+          set -e
+          git config user.name "ehtewa-build"
+          git config user.email "build@users.noreply.github.com"
+          git add docs/v docs/p
+          if git diff --cached --quiet; then
+            echo "no page change"
+            exit 0
+          fi
+          git commit -m "صفحات معاينة محدّثة للمحتوى الجديد"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break || sleep 5
+          done

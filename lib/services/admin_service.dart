@@ -29,6 +29,12 @@ class AdminService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await _db.collection('videoLinks').doc(ref.id).set(<String, dynamic>{'url': url});
+    await _syncShareCard(ref.id,
+        type: 'video',
+        title: title,
+        description: description,
+        thumb: thumb,
+        isFree: isFree);
     // الفيديو بينزل في الفيد كمنشور على طول
     await SocialService.createContentPost(
       text: title.trim(),
@@ -39,14 +45,44 @@ class AdminService {
     );
   }
 
+
+  /// كارت المعاينة العام اللي صفحات الشير بتتولد منه (tool/share_pages.py).
+  static Future<void> _syncShareCard(
+    String id, {
+    required String type,
+    required String title,
+    String description = '',
+    required String thumb,
+    required bool isFree,
+  }) async {
+    try {
+      await _db.collection('shareCards').doc(id).set(<String, dynamic>{
+        'type': type,
+        'title': title.trim(),
+        'description': description.trim(),
+        'thumb': thumb,
+        'isFree': isFree,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  static Future<void> _dropShareCard(String id) async {
+    try {
+      await _db.collection('shareCards').doc(id).delete();
+    } catch (_) {}
+  }
+
   static Future<void> deleteVideo(String id) async {
     await _db.collection('videos').doc(id).delete();
     await _db.collection('videoLinks').doc(id).delete().catchError((_) {});
+    await _dropShareCard(id);
   }
 
   static Future<void> deletePhoto(String id) async {
     await _db.collection('photos').doc(id).delete();
     await _db.collection('photoLinks').doc(id).delete().catchError((_) {});
+    await _dropShareCard(id);
   }
 
   static Future<void> addPhoto({required String url, String title = '', required bool isFree}) async {
@@ -58,6 +94,7 @@ class AdminService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     await _db.collection('photoLinks').doc(ref.id).set(<String, dynamic>{'url': url});
+    await _syncShareCard(ref.id, type: 'photo', title: title, thumb: url, isFree: isFree);
     await SocialService.createContentPost(
       text: title.trim(),
       type: 'photo',

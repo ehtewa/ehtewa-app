@@ -16,6 +16,8 @@ PROJECT = 'ehtewa'
 BASE = 'https://ehtewa.github.io/ehtewa-app'
 THUMBS = 'https://cilnxrycztmjzqypynmu.supabase.co/storage/v1/object/public/thumbs'
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
+# مفتاح الويب العام (مش سر) — قواعد Firestore بتسمح بقراءة shareCards من غير تسجيل دخول
+API_KEY = os.environ.get('FIREBASE_API_KEY', 'AIzaSyASmDDdU3DdDwV_4oVyXY4T_Kd256d7bss')
 
 CSS = """  @font-face{font-family:Cairo;src:url(../fonts/Cairo-700.ttf) format("truetype");font-weight:700;font-display:swap}
   @font-face{font-family:Cairo;src:url(../fonts/Cairo-400.ttf) format("truetype");font-weight:400;font-display:swap}
@@ -84,9 +86,15 @@ PAGE = """<!doctype html>
 
 
 def get(path, token=None):
-    req = urllib.request.Request(FS + path)
+    """Reads Firestore. Without a token it uses the public web API key, which
+    works for shareCards (public read rule)."""
+    url = FS + path
     if token:
+        req = urllib.request.Request(url)
         req.add_header('Authorization', 'Bearer ' + token)
+    else:
+        sep = '&' if '?' in url else '?'
+        req = urllib.request.Request(f'{url}{sep}key={API_KEY}')
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.load(r)
 
@@ -126,6 +134,27 @@ def main():
     token = os.environ.get('FIREBASE_ACCESS_TOKEN', '')
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
     made = {'v': 0, 'p': 0}
+    cards = []
+    try:
+        cards = get('/shareCards?pageSize=500').get('documents', [])
+    except Exception as exc:  # noqa: BLE001 - fall back to the raw collections
+        print('shareCards read failed:', exc, file=sys.stderr)
+    if cards:
+        for doc in cards:
+            doc_id = doc['name'].split('/')[-1]
+            f = doc.get('fields', {})
+            kind = 'v' if val(f, 'type') == 'video' else 'p'
+            raw_title = val(f, 'title').strip()
+            fallback = 'فيديو على احتواء' if kind == 'v' else 'صورة على احتواء'
+            title = f'{raw_title} — احتواء' if raw_title else fallback
+            desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
+            image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
+            deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
+            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
+            made[kind] += 1
+        print('generated from shareCards', made)
+        return
+    # fallback: read the content collections directly (needs an admin token)
     for kind, coll, fallback in (('v', 'videos', 'فيديو على احتواء'), ('p', 'photos', 'صورة على احتواء')):
         data = get(f'/{coll}?pageSize=300', token)
         for doc in data.get('documents', []):
@@ -136,10 +165,9 @@ def main():
             desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
             image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
-            write(os.path.join(root, kind, f'{doc_id}.html'),
-                  render(kind, doc_id, title, desc, image, deep))
+            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
             made[kind] += 1
-    print('generated', made)
+    print('generated from collections', made)
 
 
 if __name__ == '__main__':

@@ -3,6 +3,9 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # كوميتات الدوكس (بيانات التحميل وصفحات المعاينة) مش محتاجة بناء APK جديد
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:

@@ -74,6 +74,8 @@ class _SignedImageState extends State<SignedImage> {
     return _stack(CachedNetworkImage(
       imageUrl: _url!,
       fit: widget.fit,
+      // الصور المصغّرة بتتفك بحد أقصى ٧٢٠ بكسل بدل الحجم الكامل — أخف على الذاكرة
+      memCacheWidth: 720,
       placeholder: (BuildContext c, String u) => fallback,
       errorWidget: (BuildContext c, String u, Object e) => fallback,
     ));
