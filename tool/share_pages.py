@@ -164,6 +164,12 @@ def main():
             else:
                 kind = 'v' if doc['name'].split('/')[-2] == 'videos' else 'p'
             raw_title = val(f, 'title').strip()
+            if not raw_title:
+                # صورة من غير عنوان: بنسميها بتاريخ الرفع بدل الاسم العام،
+                # عشان معاينة واتساب تبان زي المحتوى مش زي الأيقونة.
+                stamp = val(f, 'createdAt') or val(f, 'updatedAt')
+                if stamp:
+                    raw_title = ('فيديو ' if kind == 'v' else 'صورة ') + stamp[8:10] + '/' + stamp[5:7]
             fallback = 'فيديو على احتواء' if kind == 'v' else 'صورة على احتواء'
             title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
             title = title or fallback
