@@ -3,9 +3,11 @@ name: Share pages
 # بيولّد صفحة معاينة لكل فيديو وصورة (og:title / og:image) من مجموعة
 # shareCards العامة — من غير أي سر، بمفتاح الويب العام.
 on:
+  repository_dispatch:
+    types: [new-video, new-photo]
   workflow_dispatch:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/5 * * * *'
   push:
     branches: [main]
     paths:

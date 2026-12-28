@@ -141,11 +141,28 @@ def main():
         cards = get('/shareCards?pageSize=500').get('documents', [])
     except Exception as exc:  # noqa: BLE001 - fall back to the raw collections
         print('shareCards read failed:', exc, file=sys.stderr)
-    if cards:
-        for doc in cards:
+    merged = {}
+    for doc in cards:
+        merged[doc['name'].split('/')[-1]] = ('card', doc)
+    # دايماً بنقرا المحتوى الأصلي كمان (لو فيه توكن أدمن) عشان المحتوى القديم
+    # اللي اتupload قبل ما shareCards يتعمل مايفضلش من غير صفحة.
+    if token:
+        for coll in ('videos', 'photos'):
+            try:
+                data = get(f'/{coll}?pageSize=300', token)
+            except Exception as exc:  # noqa: BLE001
+                print(coll, 'read failed:', exc, file=sys.stderr)
+                continue
+            for doc in data.get('documents', []):
+                merged.setdefault(doc['name'].split('/')[-1], ('raw', doc))
+    if merged:
+        for doc_id, (src, doc) in merged.items():
             doc_id = doc['name'].split('/')[-1]
             f = doc.get('fields', {})
-            kind = 'v' if val(f, 'type') == 'video' else 'p'
+            if src == 'card':
+                kind = 'v' if val(f, 'type') == 'video' else 'p'
+            else:
+                kind = 'v' if doc['name'].split('/')[-2] == 'videos' else 'p'
             raw_title = val(f, 'title').strip()
             fallback = 'فيديو على احتواء' if kind == 'v' else 'صورة على احتواء'
             title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
@@ -159,7 +176,7 @@ def main():
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
             write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
             made[kind] += 1
-        print('generated from shareCards', made)
+        print('generated from shareCards+collections', made)
         return
     # fallback: read the content collections directly (needs an admin token)
     for kind, coll, fallback in (('v', 'videos', 'فيديو على احتواء'), ('p', 'photos', 'صورة على احتواء')):

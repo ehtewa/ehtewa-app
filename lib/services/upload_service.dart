@@ -187,6 +187,16 @@ class UploadService {
       'bucket': 'videos',
     });
 
+    // كارت المعاينة اللي صفحات الشير بتتولد منه (og:title / og:image).
+    await _shareCard(
+      docId,
+      type: 'video',
+      title: title.trim(),
+      description: description.trim(),
+      thumb: thumbUrl,
+      isFree: isFree,
+    );
+
     onStage?.call('notify');
     try {
       await StorageService.notifyNewVideo(title: title.trim(), videoId: docId);
@@ -264,6 +274,8 @@ class UploadService {
       'storagePath': path,
       'bucket': 'photos',
     });
+
+    await _shareCard(docId, type: 'photo', title: title.trim(), thumb: thumbUrl, isFree: isFree);
     try {
       await StorageService.refreshPhotoPage(docId);
     } catch (_) {}
@@ -278,5 +290,27 @@ class UploadService {
     } catch (_) {
       return 0;
     }
+  }
+
+  /// بيكتب كارت المعاينة اللي tool/share_pages.py بيبني منه صفحة الشير.
+  /// من غيره اللينك بيرجع صفحة 404 العامة (عنوان وصورة الأيقونة).
+  static Future<void> _shareCard(
+    String id, {
+    required String type,
+    required String title,
+    String description = '',
+    required String thumb,
+    required bool isFree,
+  }) async {
+    try {
+      await _db.collection('shareCards').doc(id).set(<String, dynamic>{
+        'type': type,
+        'title': title,
+        'description': description,
+        'thumb': thumb,
+        'isFree': isFree,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {}
   }
 }

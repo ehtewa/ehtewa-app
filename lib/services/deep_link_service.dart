@@ -7,6 +7,12 @@ import 'package:app_links/app_links.dart';
 class DeepLinkService {
   static const String webBase = 'https://ehtewa.github.io/ehtewa-app/v/';
   static const String pageBase = 'https://ehtewa.github.io/ehtewa-app/v/';
+  /// صفحة المعاينة الديناميكية على Supabase: بترجّع HTML فيه og:title
+  /// وog:image بتاع الفيديو نفسه، وبتتولد وقت الطلب — يعني مفيش انتظار
+  /// ولا صفحة ناقصة زي /v/<id>.html اللي كانت بترجع 404.
+  static const String fnBase =
+      'https://cilnxrycztmjzqypynmu.supabase.co/functions/v1/share-page';
+
   static const String apkUrl =
       'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
 
@@ -29,7 +35,7 @@ class DeepLinkService {
       DateTime.now().millisecondsSinceEpoch.toRadixString(36) +
       _rnd.nextInt(1 << 20).toRadixString(36);
 
-  static String linkFor(String videoId) => '$pageBase$videoId.html?s=$_bust';
+  static String linkFor(String videoId) => '$fnBase?id=$videoId&s=$_bust';
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
@@ -53,6 +59,9 @@ class DeepLinkService {
     if (uri.scheme == 'ehtewa' && (uri.host == 'video' || uri.host == 'photo')) {
       isPhoto = uri.host == 'photo';
       if (uri.pathSegments.isNotEmpty) id = uri.pathSegments.first;
+    } else if (uri.host.endsWith('supabase.co')) {
+      id = uri.queryParameters['id'];
+      isPhoto = uri.queryParameters['t'] == 'photo';
     } else if (uri.host.endsWith('github.io')) {
       id = uri.queryParameters['id'];
       if (uri.pathSegments.length >= 2 && (uri.pathSegments.first == 'v' || uri.pathSegments.first == 'p')) {
