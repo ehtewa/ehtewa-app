@@ -35,7 +35,7 @@ class DeepLinkService {
       DateTime.now().millisecondsSinceEpoch.toRadixString(36) +
       _rnd.nextInt(1 << 20).toRadixString(36);
 
-  static String linkFor(String videoId) => '$fnBase?id=$videoId&s=$_bust';
+  static String linkFor(String videoId) => '$pageBase$videoId.html?s=$_bust';
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>

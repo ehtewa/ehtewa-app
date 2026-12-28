@@ -201,6 +201,10 @@ class UploadService {
     try {
       await StorageService.notifyNewVideo(title: title.trim(), videoId: docId);
     } catch (_) {}
+    // بنطلب توليد صفحة المعاينة فورًا (نفس مسار الصور) بدل ما نستنى الـcron.
+    try {
+      await StorageService.refreshPhotoPage(docId);
+    } catch (_) {}
 
     await cancelPending();
     try {
