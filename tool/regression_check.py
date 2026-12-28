@@ -198,7 +198,10 @@ def cleanup(uid):
 
 
 def check_release_metadata():
-    """latest.json وversion.json لازم يتفقوا، والملاحظات تخص النسخة المنشورة فعلًا."""
+    """تطابق latest.json وversion.json، والملاحظات تخص النسخة المنشورة.
+
+    أثناء البناء النسخة اللي على الموقع لسه القديمة، فبنفحص في الحالة دي إن
+    قايمة التغييرات المحلية فيها ملاحظات للنسخة اللي بنتبنيها."""
     try:
         latest = json.loads(http(f'{BASE}/latest.json')[1])
         vjson = json.loads(http(f'{BASE}/version.json')[1])
@@ -212,10 +215,26 @@ def check_release_metadata():
     )
     record('بيانات النسخة (latest.json/version.json)', same,
            f"{latest.get('version')}({latest.get('build')}) sha={str(latest.get('sha256'))[:10]}")
+
+    building = os.environ.get('BUILDING_VERSION', '')
+    live_version = str(latest.get('version') or '')
+    if building and building != live_version:
+        # البناء لسه ما اتنشرش — نتحقق من قايمة التغييرات المحلية
+        try:
+            with open('docs/changelog.json', encoding='utf-8') as fh:
+                cl = json.load(fh)
+        except Exception as exc:  # noqa: BLE001
+            record('ملاحظات النسخة في قايمة التغييرات', False, f'{exc}')
+            return
+        notes = cl.get(building) or []
+        record('ملاحظات النسخة في قايمة التغييرات', bool(notes),
+               f'{building}: {len(notes)} ملاحظة | {(notes[0][:50] if notes else "ناقصة")}')
+        return
+
     notes = latest.get('notes') or []
-    stale = notes and 'إشعارات جوه التطبيق' in ' '.join(notes)
+    stale = bool(notes) and 'إشعارات جوه التطبيق' in ' '.join(notes)
     record('ملاحظات النسخة مطابقة للمنشور', bool(notes) and not stale,
-           f'{len(notes)} ملاحظة | أولها: {(notes[0][:60] if notes else "—")}')
+           f'{live_version}: {len(notes)} ملاحظة | أولها: {(notes[0][:60] if notes else "—")}')
     asset = latest.get('asset') or ''
     if asset:
         status, _, _ = http(f'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/{asset}', method='GET')

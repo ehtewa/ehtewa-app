@@ -46,6 +46,9 @@ jobs:
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
           EOF
+      - name: Read version
+        id: version
+        run: echo "version=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)" >> "$GITHUB_OUTPUT"
       - name: Get packages
         run: flutter pub get
       - name: Build release APK
@@ -53,6 +56,7 @@ jobs:
       - name: Regression check (share previews, auth, likes, comments, notifications, download)
         env:
           FIREBASE_ACCESS_TOKEN: ${{ secrets.FIREBASE_ACCESS_TOKEN }}
+          BUILDING_VERSION: ${{ steps.version.outputs.version }}
         run: python3 tool/regression_check.py
       - name: Upload artifact
         uses: actions/upload-artifact@v4
