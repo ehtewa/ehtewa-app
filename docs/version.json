@@ -1,9 +1,9 @@
 {
-  "versionName": "1.1.0",
-  "versionCode": 11,
+  "versionName": "1.2.3",
+  "versionCode": 15,
   "url": "https://ehtewa.github.io/ehtewa-app/app-latest.apk",
-  "sha256": "95ef74a2770c1794555e845e7f395b8f073ddee92f6422f630e0d2f12ffe4992",
+  "sha256": "01a355cd89bd818036ab76478d327295784f269aef7a0c7baf00667aba54cc3a",
   "size": 64953657,
-  "asset": "app-1.1.0-11.apk",
-  "builtAt": "2026-12-27T20:50:46.968928+00:00"
+  "asset": "app-1.2.3-15.apk",
+  "builtAt": "2026-12-27T20:59:12.010990+00:00"
 }
