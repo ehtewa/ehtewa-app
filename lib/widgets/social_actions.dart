@@ -20,25 +20,27 @@ Future<void> showShareSheet(BuildContext context, String text, String link) asyn
           ListTile(
             leading: const Icon(Icons.chat_rounded, color: C.orange),
             title: Text(tr('واتساب')),
-            onTap: () {
+            onTap: () async {
               Navigator.of(ctx).pop();
-              ShareService.toWhatsApp('$text\n$link');
+              final bool ok = await ShareService.toWhatsApp('$text\n$link');
+              if (!ok) await ShareService.shareSystem('$text\n$link');
             },
           ),
           ListTile(
             leading: const Icon(Icons.facebook_rounded, color: C.orange),
             title: Text(tr('فيسبوك')),
-            onTap: () {
+            onTap: () async {
               Navigator.of(ctx).pop();
-              ShareService.toFacebook(link);
+              final bool ok = await ShareService.toFacebook(link);
+              if (!ok) await ShareService.shareSystem('$text\n$link');
             },
           ),
           ListTile(
             leading: const Icon(Icons.ios_share_rounded, color: C.muted),
             title: Text(tr('مشاركة تانية')),
-            onTap: () {
+            onTap: () async {
               Navigator.of(ctx).pop();
-              SharePlus.instance.share(ShareParams(text: '$text\n$link'));
+              await ShareService.shareSystem('$text\n$link');
             },
           ),
         ],

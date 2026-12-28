@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// مشاركة التطبيق: لينك التحميل + رسالة يعدّلها الأدمن + كود دعوة شخصي لكل مستخدم.
@@ -36,24 +37,39 @@ class ShareService {
     return v.trim().isEmpty ? defaultMessage : v.trim();
   }
 
-  /// مشاركة على واتساب مباشرة.
-  static Future<void> toWhatsApp(String text) async {
-    try {
-      await launchUrl(
-        Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {}
+  /// مشاركة على واتساب مباشرة — ولو واتساب مش متاح بنفتح لينك الويب،
+  /// ولو ده كمان فشل بنرجع لشيت المشاركة بتاع النظام.
+  static Future<bool> toWhatsApp(String text) async {
+    final String encoded = Uri.encodeComponent(text);
+    for (final String candidate in <String>['whatsapp://send?text=$encoded', 'https://wa.me/?text=$encoded']) {
+      try {
+        final bool ok = await launchUrl(Uri.parse(candidate), mode: LaunchMode.externalApplication);
+        if (ok) return true;
+      } catch (_) {}
+    }
+    return false;
   }
 
-  /// مشاركة على فيسبوك مباشرة.
-  static Future<void> toFacebook(String link) async {
+  /// مشاركة على فيسبوك — نفس الفكرة: لينك مباشر، وإلا شيت النظام.
+  static Future<bool> toFacebook(String link) async {
     try {
-      await launchUrl(
+      final bool ok = await launchUrl(
         Uri.parse('https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(link)}'),
         mode: LaunchMode.externalApplication,
       );
+      if (ok) return true;
     } catch (_) {}
+    return false;
+  }
+
+  /// الخطة الأخيرة: شيت المشاركة بتاع النظام — بيشتغل على أي جهاز.
+  static Future<bool> shareSystem(String text) async {
+    try {
+      final ShareResult r = await SharePlus.instance.share(ShareParams(text: text));
+      return r.status != ShareResultStatus.unavailable;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// كود الدعوة الشخصي: مشتق من الـuid، ومسجّل في referrals عشان السيرفر يعرف صاحبه.

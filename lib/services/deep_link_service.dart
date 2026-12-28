@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -23,9 +24,10 @@ class DeepLinkService {
   /// بتاع الفيديو نفسه (صفحة ?id= واحدة لكل اللينكات فمعاينتها عامة).
   /// باراميتر عشوائي في آخر اللينك: واتساب/فيسبوك بيكاشوا المعاينة على نفس
   /// اللينك، فكل شير بيطلع بلينك مختلف عشان يتقرا من الأول.
+  static final Random _rnd = Random();
   static String get _bust =>
       DateTime.now().millisecondsSinceEpoch.toRadixString(36) +
-      (1000 + DateTime.now().microsecond % 9000).toString();
+      _rnd.nextInt(1 << 20).toRadixString(36);
 
   static String linkFor(String videoId) => '$pageBase$videoId.html?s=$_bust';
 
