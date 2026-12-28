@@ -16,6 +16,7 @@ import 'chat_screen.dart';
 import 'feed_screen.dart';
 import 'photo_view_screen.dart';
 import 'photos_screen.dart';
+import 'stories_tab_screen.dart';
 import 'profile_screen.dart';
 import 'video_detail_screen.dart';
 import 'videos_screen.dart';
@@ -109,6 +110,7 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final screens = <Widget>[
       FeedScreen(user: widget.user, onOpenTab: _go),
+      StoriesTabScreen(user: widget.user),
       VideosScreen(user: widget.user),
       PhotosScreen(user: widget.user),
       ChatScreen(user: widget.user),
@@ -137,6 +139,7 @@ class BottomNavBar extends StatelessWidget {
 
   static const _items = <List<Object>>[
     [Icons.home_rounded, 'home'],
+    [Icons.auto_stories_outlined, 'stories'],
     [Icons.play_circle_outline_rounded, 'videos'],
     [Icons.photo_library_outlined, 'photos'],
     [Icons.chat_bubble_outline_rounded, 'chat'],
@@ -159,11 +162,11 @@ class BottomNavBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List<Widget>.generate(_items.length, (int i) {
               final selected = i == index;
-              return GestureDetector(
+              return Expanded(
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onTap(i),
                 child: SizedBox(
-                  width: 64,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -175,7 +178,7 @@ class BottomNavBar extends StatelessWidget {
                             color: selected ? C.orange : C.muted,
                             size: 24,
                           ),
-                          if (i == 3 && unread > 0)
+                          if (i == 4 && unread > 0)
                             Positioned(
                               top: -4,
                               right: -8,
@@ -198,12 +201,13 @@ class BottomNavBar extends StatelessWidget {
                         t.t(_items[i][1] as String),
                         style: TextStyle(
                           color: selected ? C.orange : C.muted,
-                          fontSize: 10.5,
+                          fontSize: 9.5,
                           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
+                ),
                 ),
               );
             }),

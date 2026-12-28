@@ -15,6 +15,7 @@ import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.common.C
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -57,6 +58,14 @@ class MediaPlugin(private val context: Context) : MethodChannel.MethodCallHandle
                         main.post { result.error("thumb_failed", e.message, null) }
                     }
                 }.start()
+            }
+            "clip5s" -> {
+                val input = call.argument<String>("path")
+                if (input == null) {
+                    result.error("bad_args", "path is required", null)
+                    return
+                }
+                clip5s(input, result)
             }
             "duration" -> {
                 val input = call.argument<String>("path")
@@ -131,6 +140,62 @@ class MediaPlugin(private val context: Context) : MethodChannel.MethodCallHandle
             if (!done) {
                 done = true
                 result.success(inputPath)
+            }
+        }
+    }
+
+    /**
+     * مقطع ٥ ثواني (من غير صوت) بيتعرض لغير المشتركين كمعاينة قبل القفل.
+     * بيرجع null لو الجهاز مش قادر — وساعتها الشاشة بتفضل على القفل القديم.
+     */
+    private fun clip5s(inputPath: String, result: MethodChannel.Result) {
+        val input = File(inputPath)
+        if (!input.exists()) {
+            result.success(null)
+            return
+        }
+        val outFile = File(context.cacheDir, "preview_${System.currentTimeMillis()}.mp4")
+        val clipping = MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(0)
+            .setEndPositionMs(5000)
+            .build()
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.fromFile(input))
+            .setClippingConfiguration(clipping)
+            .build()
+        val edited = EditedMediaItem.Builder(mediaItem)
+            .setRemoveAudio(true)
+            .setEffects(Effects(emptyList(), listOf(Presentation.createForHeight(480))))
+            .build()
+        var done = false
+        val transformer = Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    if (done) return
+                    done = true
+                    main.post {
+                        result.success(if (outFile.exists() && outFile.length() > 0) outFile.absolutePath else null)
+                    }
+                }
+
+                override fun onError(
+                    composition: Composition,
+                    exportResult: ExportResult,
+                    exception: ExportException
+                ) {
+                    if (done) return
+                    done = true
+                    main.post { result.success(null) }
+                }
+            })
+            .build()
+        try {
+            transformer.start(edited, outFile.absolutePath)
+        } catch (e: Exception) {
+            if (!done) {
+                done = true
+                result.success(null)
             }
         }
     }

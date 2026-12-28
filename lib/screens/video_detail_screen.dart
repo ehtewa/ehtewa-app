@@ -331,6 +331,16 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
 
   Widget _player(L t) {
     if (_locked) {
+      // معاينة ٥ ثواني بدل البلور الكامل — والقفل بيرجع بعد المقطع.
+      if (widget.video.previewUrl.isNotEmpty) {
+        return LockedPreview(
+          url: widget.video.previewUrl,
+          thumb: widget.video.thumb,
+          onSubscribe: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => SubscribeScreen(user: widget.user)),
+          ),
+        );
+      }
       return Container(
         height: 220,
         color: C.card,
@@ -751,6 +761,113 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// معاينة ٥ ثواني لغير المشتركين: مقطع صغير من غير صوت، وبعد ٥ ثواني بيقف
+/// ويظهر القفل وزرار الاشتراك. الفيديو الكامل لسه مقفول.
+class LockedPreview extends StatefulWidget {
+  final String url;
+  final String thumb;
+  final VoidCallback onSubscribe;
+  const LockedPreview({super.key, required this.url, required this.thumb, required this.onSubscribe});
+
+  @override
+  State<LockedPreview> createState() => _LockedPreviewState();
+}
+
+class _LockedPreviewState extends State<LockedPreview> {
+  VideoPlayerController? _c;
+  Timer? _timer;
+  bool _ended = false;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final VideoPlayerController c = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+      _c = c;
+      await c.setVolume(0);
+      await c.initialize();
+      if (!mounted) return;
+      setState(() => _ready = true);
+      await c.play();
+      _timer = Timer(const Duration(seconds: 5), () async {
+        try {
+          await c.pause();
+        } catch (_) {}
+        if (mounted) setState(() => _ended = true);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _ended = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final VideoPlayerController? c = _c;
+    final double ratio = (_ready && c != null && c.value.aspectRatio > 0) ? c.value.aspectRatio : 9 / 16;
+    return AspectRatio(
+      aspectRatio: ratio,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          if (_ready && c != null)
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: c.value.size.width,
+                height: c.value.size.height,
+                child: VideoPlayer(c),
+              ),
+            )
+          else
+            Container(color: C.card),
+          if (_ended)
+            Container(
+              color: Colors.black.withValues(alpha: 0.55),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const LockBox(),
+                  const SizedBox(height: 10),
+                  const Text('كمل المشاهدة بالاشتراك', style: TextStyle(fontSize: 13, color: C.muted)),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: 200,
+                    child: PrimaryButton(label: 'اشترك وشوف كامل', onPressed: widget.onSubscribe),
+                  ),
+                ],
+              ),
+            )
+          else if (_ready)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text('معاينة ٥ ثواني', style: TextStyle(fontSize: 11, color: Colors.white)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

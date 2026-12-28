@@ -38,7 +38,8 @@ class _VideosScreenState extends State<VideosScreen> {
       key: ValueKey<int>(_reload),
       stream: ContentService.videos(),
       builder: (BuildContext context, AsyncSnapshot<List<VideoItem>> snap) {
-        final all = snap.data ?? <VideoItem>[];
+        // القصص التاريخية ليها تاب لوحدها، فمش بتتكرر هنا.
+        final all = (snap.data ?? <VideoItem>[]).where((VideoItem v) => !v.isStory).toList();
         var list = <VideoItem>[...all];
         if (_filter == 1) list = list.where((VideoItem v) => v.isFree).toList();
         if (_filter == 2) list = list.where((VideoItem v) => !v.isFree).toList();

@@ -20,6 +20,7 @@ class UploadService {
     required String description,
     required bool isFree,
     required String category,
+    bool isStory = false,
     required String adminEmail,
     void Function(String stage)? onStage,
     void Function(int sent, int total, double bytesPerSecond, int attempt)? onProgress,
@@ -57,6 +58,7 @@ class UploadService {
       'description': description.trim(),
       'isFree': isFree,
       'category': category,
+      'isStory': isStory,
       'adminEmail': adminEmail,
       'durationSec': durationSec,
     });
@@ -64,7 +66,7 @@ class UploadService {
     await uploader.upload(resumeUrl: sessionUrl);
     return _finish(docId: docId, videoPath: videoPath, thumbPath: thumbPath, isFree: isFree,
         title: title, description: description, category: category,
-        adminEmail: adminEmail, durationSec: durationSec, onStage: onStage,
+        adminEmail: adminEmail, durationSec: durationSec, isStory: isStory, onStage: onStage,
         compressed: compressed);
   }
 
@@ -122,6 +124,7 @@ class UploadService {
       category: pending['category'] as String? ?? 'dance',
       adminEmail: pending['adminEmail'] as String? ?? '',
       durationSec: (pending['durationSec'] as num?)?.toInt() ?? 0,
+      isStory: pending['isStory'] as bool? ?? false,
       onStage: onStage,
       compressed: compressed,
     );
@@ -137,6 +140,7 @@ class UploadService {
     required String category,
     required String adminEmail,
     required int durationSec,
+    bool isStory = false,
     void Function(String stage)? onStage,
     required File compressed,
   }) async {
@@ -165,6 +169,28 @@ class UploadService {
       }
     }
 
+    // معاينة ٥ ثواني للمقفول: مقطع صغير من غير صوت في باكِت عام،
+    // عشان غير المشترك يشوف بداية الفيديو قبل ما يتقفل.
+    String previewUrl = '';
+    if (!isFree) {
+      onStage?.call('preview');
+      try {
+        final String? clip = await MediaService.clip5s(compressed.path);
+        if (clip != null) {
+          final String previewPath = 'pv_$docId.mp4';
+          await StorageService.uploadFile(
+            file: File(clip),
+            path: previewPath,
+            bucket: 'thumbs',
+            contentType: 'video/mp4',
+          );
+          previewUrl = '${StorageService.supabaseUrl}/storage/v1/object/public/thumbs/$previewPath';
+        }
+      } catch (_) {
+        previewUrl = '';
+      }
+    }
+
     onStage?.call('save');
     await _db.collection('videos').doc(docId).set(<String, dynamic>{
       'title': title.trim(),
@@ -177,6 +203,8 @@ class UploadService {
       'likes': 0,
       'comments': 0,
       'category': category,
+      'isStory': isStory,
+      'previewUrl': previewUrl,
       'isNew': true,
       'storagePath': videoPath,
       'createdBy': adminEmail,

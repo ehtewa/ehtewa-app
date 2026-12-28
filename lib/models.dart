@@ -33,6 +33,8 @@ class VideoItem {
   final bool isNew;
   final String storagePath;
   final String thumbPath;
+  final bool isStory;
+  final String previewUrl;
   final DateTime? createdAt;
 
   VideoItem({
@@ -49,6 +51,8 @@ class VideoItem {
     required this.isNew,
     this.storagePath = '',
     this.thumbPath = '',
+    this.isStory = false,
+    this.previewUrl = '',
     required this.createdAt,
   });
 
@@ -64,6 +68,8 @@ class VideoItem {
       views: (d['views'] as num?)?.toInt() ?? 0,
       likes: (d['likes'] as num?)?.toInt() ?? 0,
       commentCount: (d['commentCount'] as num?)?.toInt() ?? 0,
+      isStory: (d['isStory'] ?? false) as bool,
+      previewUrl: (d['previewUrl'] ?? '') as String,
       category: (d['category'] ?? 'dance') as String,
       isNew: (d['isNew'] ?? false) as bool,
       storagePath: (d['storagePath'] ?? '') as String,

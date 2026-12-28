@@ -23,6 +23,15 @@ class MediaService {
     }
   }
 
+  /// مقطع ٥ ثواني من غير صوت — معاينة لغير المشتركين. null لو مش متاح.
+  static Future<String?> clip5s(String path) async {
+    try {
+      return await _ch.invokeMethod<String>('clip5s', {'path': path});
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<String?> thumbnail(String path, {int atMs = 0}) async {
     try {
       return await _ch.invokeMethod<String>('thumbnail', {'path': path, 'atMs': atMs});

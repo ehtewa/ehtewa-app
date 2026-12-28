@@ -100,6 +100,7 @@ class _VideosTabState extends State<_VideosTab> {
   final TextEditingController _title = TextEditingController();
   final TextEditingController _desc = TextEditingController();
   bool _free = false;
+  bool _isStory = false;
   String _category = 'dance';
   XFile? _picked;
   bool _uploading = false;
@@ -186,7 +187,8 @@ class _VideosTabState extends State<_VideosTab> {
         title: _title.text,
         description: _desc.text,
         isFree: _free,
-        category: _category,
+        isStory: _isStory,
+        category: _isStory ? 'stories' : _category,
         adminEmail: FirebaseAuth.instance.currentUser?.email ?? '',
         onStage: (String v) {
           if (mounted) setState(() => _stage = v);
@@ -319,6 +321,18 @@ class _VideosTabState extends State<_VideosTab> {
               activeThumbColor: C.orange,
               onChanged: (bool v) => setState(() => _free = v),
             ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Text('قصة تاريخية', style: const TextStyle(fontSize: 13, color: C.muted)),
+            Switch(
+              value: _isStory,
+              activeThumbColor: C.orange,
+              onChanged: (bool v) => setState(() => _isStory = v),
+            ),
+            const Spacer(),
           ],
         ),
         if (_error != null) ...[
