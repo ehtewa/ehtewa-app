@@ -6,6 +6,7 @@ import '../services/content_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/deep_link_service.dart';
+import '../services/share_service.dart';
 import '../services/photo_social.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
@@ -113,10 +114,8 @@ class PhotosScreen extends StatelessWidget {
                                       top: 4,
                                       left: 4,
                                       child: GestureDetector(
-                                        onTap: () => SharePlus.instance.share(
-                                          ShareParams(
-                                            text: '${p.title.trim().isNotEmpty ? p.title.trim() : tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
-                                          ),
+                                        onTap: () => ShareService.shareSystem(
+                                          '${p.title.trim().isNotEmpty ? p.title.trim() : tr('صورة من احتواء')}\n${DeepLinkService.photoLinkFor(p.id)}',
                                         ),
                                         child: Container(
                                           padding: const EdgeInsets.all(5),

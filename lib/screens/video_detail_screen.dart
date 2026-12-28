@@ -13,6 +13,7 @@ import '../services/save_service.dart';
 import '../services/comment_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/content_service.dart';
+import '../services/share_service.dart';
 import '../services/storage_service.dart';
 import '../services/user_data_service.dart';
 import '../theme.dart';
@@ -450,6 +451,17 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     );
   }
 
+  /// مشاركة مباشرة: بنفتح شيت النظام فورًا، ولو فشل بنقول للمستخدم.
+  Future<void> _shareNow() async {
+    final String text = '$_shareText\n${DeepLinkService.linkFor(widget.video.id)}';
+    final bool ok = await ShareService.shareSystem(text);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('مش قادر أفتح المشاركة — جرّب تاني'))),
+      );
+    }
+  }
+
   /// نص الشير: عنوان الفيديو ووصفه المختصر.
   String get _shareText {
     final String title = widget.video.title.trim().isEmpty ? tr('فيديو على احتواء') : widget.video.title.trim();
@@ -530,7 +542,10 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             icon: Icons.share_rounded,
             label: t.t('share'),
             active: false,
-            onTap: () => showShareSheet(
+            // الضغط بيفتح شيت المشاركة بتاع النظام على طول (مضمون)،
+            // والضغط المطوّل بيدي اختيار واتساب/فيسبوك مباشرة.
+            onTap: () => _shareNow(),
+            onLongPress: () => showShareSheet(
               context,
               _shareText,
               DeepLinkService.linkFor(widget.video.id),
@@ -579,10 +594,12 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     required bool active,
     VoidCallback? onTap,
     VoidCallback? onLabelTap,
+    VoidCallback? onLongPress,
   }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
           decoration: BoxDecoration(

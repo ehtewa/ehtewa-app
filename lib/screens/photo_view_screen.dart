@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/content_service.dart';
 import '../services/deep_link_service.dart';
+import '../services/share_service.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
 import '../widgets/comments_sheet.dart';
@@ -165,7 +166,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
             ),
             if (p.isFree)
             TextButton.icon(
-              onPressed: () => showShareSheet(context, _shareText(p), DeepLinkService.photoLinkFor(p.id)),
+              onPressed: () => _shareNow(p),
               icon: const Icon(Icons.share_rounded, size: 19, color: C.muted),
               label: Text(tr('مشاركة'), style: const TextStyle(fontSize: 12.5, color: C.muted)),
             ),
@@ -174,6 +175,17 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
         ),
       ),
     );
+  }
+
+  /// مشاركة مباشرة بشيت النظام — مفيش أي خطوة وسيطة ممكن تسكت.
+  Future<void> _shareNow(PhotoItem p) async {
+    final String text = '${_shareText(p)}\n${DeepLinkService.photoLinkFor(p.id)}';
+    final bool ok = await ShareService.shareSystem(text);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('مش قادر أفتح المشاركة — جرّب تاني'))),
+      );
+    }
   }
 
   /// نص الشير: عنوان الصورة (أو وصف قصير) وتاريخها — مش رسالة عامة.
@@ -207,9 +219,7 @@ class _PhotoViewScreenState extends State<PhotoViewScreen> {
           if (p != null && p.isFree)
             IconButton(
               icon: const Icon(Icons.share_rounded, size: 20),
-              onPressed: () => SharePlus.instance.share(
-                ShareParams(text: '${_shareText(p)}\n${DeepLinkService.photoLinkFor(p.id)}'),
-              ),
+              onPressed: () => _shareNow(p),
             ),
         ],
       ),
