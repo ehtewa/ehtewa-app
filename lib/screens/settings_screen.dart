@@ -1,14 +1,13 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
+import '../services/update_service.dart';
 import '../services/chat_service.dart';
 import '../services/invite_service.dart';
 import '../services/share_service.dart';
@@ -32,27 +31,7 @@ class SettingsScreen extends StatelessWidget {
       barrierDismissible: false,
       builder: (BuildContext ctx) => const Center(child: CircularProgressIndicator(color: C.orange)),
     );
-    String message = tr('مش قادر أتأكد من التحديث دلوقتي — جرّب تاني.');
-    bool newer = false;
-    String downloadUrl = kApkUrl;
-    try {
-      final http.Response res = await http
-          .get(Uri.parse('$kLatestJsonUrl?v=$kAppBuild'))
-          .timeout(const Duration(seconds: 20));
-      if (res.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(res.body) as Map<String, dynamic>;
-        final int build = (data['build'] as num?)?.toInt() ?? 0;
-        final String version = (data['version'] ?? '').toString();
-        // اللينك الثابت على صفحة التحميل — مفيش لينكات مدفونة ولا ريلز.
-        downloadUrl = kApkUrl;
-        if (build > kAppBuild) {
-          newer = true;
-          message = '${tr('فيه نسخة جديدة')}: $version ($build)';
-        } else {
-          message = tr('انت على أحدث نسخة');
-        }
-      }
-    } catch (_) {}
+    final UpdateInfo? info = await UpdateService.check();
     if (!context.mounted) return;
     Navigator.of(context, rootNavigator: true).pop();
     await showDialog<void>(
@@ -60,14 +39,38 @@ class SettingsScreen extends StatelessWidget {
       builder: (BuildContext ctx) => AlertDialog(
         backgroundColor: C.card,
         title: Text(tr('تحديث التطبيق'), style: const TextStyle(fontSize: 16, color: C.text)),
-        content: Text(message, style: const TextStyle(color: C.muted, fontSize: 13.5)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                info == null
+                    ? tr('انت على أحدث نسخة')
+                    : '${tr('فيه نسخة جديدة')}: ${info.version} (${info.build})',
+                style: const TextStyle(color: C.muted, fontSize: 13.5),
+              ),
+              if (info != null && info.notes.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(tr('الجديد في النسخة دي'),
+                    style: const TextStyle(fontSize: 12.5, color: C.text, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                ...info.notes.map((String n) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('• $n',
+                          style: const TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
+                    )),
+              ],
+            ],
+          ),
+        ),
         actions: <Widget>[
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('إغلاق'))),
-          if (newer)
+          if (info != null)
             TextButton(
               onPressed: () async {
                 Navigator.of(ctx).pop();
-                await launchUrl(Uri.parse(downloadUrl), mode: LaunchMode.externalApplication);
+                await launchUrl(Uri.parse(info.url), mode: LaunchMode.externalApplication);
               },
               child: Text(tr('تحميل'), style: const TextStyle(color: C.orange)),
             ),
@@ -75,6 +78,7 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+
 
   Future<void> _editName(BuildContext ctx, String current) async {
     final TextEditingController ctrl = TextEditingController(text: current);

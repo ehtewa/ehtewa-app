@@ -97,10 +97,17 @@ jobs:
           import re as _re
           _pub = open('pubspec.yaml', encoding='utf-8').read()
           _m = _re.search(r'^version:\s*([0-9.]+)\+([0-9]+)', _pub, _re.M)
+          # ملاحظات النسخة بتتولد من قايمة التغييرات الحقيقية (docs/changelog.json)
+          _ver = _m.group(1) if _m else ''
           try:
-              with open('docs/notes.txt', encoding='utf-8') as _nf:
-                  data['notes'] = [l.strip() for l in _nf if l.strip()]
+              with open('docs/changelog.json', encoding='utf-8') as _cf:
+                  _changelog = json.load(_cf)
           except Exception:
+              _changelog = {}
+          if _ver in _changelog:
+              data['notes'] = _changelog[_ver]
+          else:
+              print('::warning::no changelog entry for ' + _ver)
               data['notes'] = []
           data['asset'] = os.environ.get('ASSET_NAME', '')
           data['version'] = _m.group(1) if _m else ''
@@ -116,6 +123,7 @@ jobs:
               'size': size,
               'asset': data['asset'],
               'builtAt': data['builtAt'],
+              'notes': data['notes'],
           }
           with open('docs/version.json', 'w', encoding='utf-8') as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)

@@ -15,12 +15,15 @@ class UpdateInfo {
   final String url;
   final int size;
   final String sha256;
+  /// ملاحظات النسخة الجديدة — بتيجي من version.json (المولّدة مع البناء).
+  final List<String> notes;
   const UpdateInfo({
     required this.build,
     required this.version,
     required this.url,
     this.size = 0,
     this.sha256 = '',
+    this.notes = const <String>[],
   });
 }
 
@@ -61,6 +64,9 @@ class UpdateService {
         url: url.isNotEmpty ? url : kApkUrl,
         size: (d['size'] as num?)?.toInt() ?? 0,
         sha256: (d['sha256'] ?? '').toString().toLowerCase(),
+        notes: (d['notes'] is List)
+            ? (d['notes'] as List<dynamic>).map((dynamic e) => e.toString().trim()).where((String e) => e.isNotEmpty).toList()
+            : const <String>[],
       );
       latest = info;
       _info.add(info);

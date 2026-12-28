@@ -125,6 +125,16 @@ class _UpdateBannerState extends State<UpdateBanner> {
                       info.version.isEmpty ? 'build ${info.build}' : '${info.version} (${info.build})',
                       style: const TextStyle(fontSize: 11, color: C.muted),
                     ),
+                    if (info.notes.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          info.notes.take(2).map((String n) => '• $n').join('\n'),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10.5, color: C.muted, height: 1.5),
+                        ),
+                      ),
                   ],
                 ),
               ),

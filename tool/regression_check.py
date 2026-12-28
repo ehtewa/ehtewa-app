@@ -197,6 +197,31 @@ def cleanup(uid):
         http(f'{FS}/users/{uid}', {'Authorization': 'Bearer ' + TOKEN}, method='DELETE')
 
 
+def check_release_metadata():
+    """latest.json وversion.json لازم يتفقوا، والملاحظات تخص النسخة المنشورة فعلًا."""
+    try:
+        latest = json.loads(http(f'{BASE}/latest.json')[1])
+        vjson = json.loads(http(f'{BASE}/version.json')[1])
+    except Exception as exc:  # noqa: BLE001
+        record('بيانات النسخة (latest.json/version.json)', False, f'قراءة فاشلة: {exc}')
+        return
+    same = (
+        str(latest.get('version')) == str(vjson.get('versionName'))
+        and int(latest.get('build') or 0) == int(vjson.get('versionCode') or 0)
+        and str(latest.get('sha256')) == str(vjson.get('sha256'))
+    )
+    record('بيانات النسخة (latest.json/version.json)', same,
+           f"{latest.get('version')}({latest.get('build')}) sha={str(latest.get('sha256'))[:10]}")
+    notes = latest.get('notes') or []
+    stale = notes and 'إشعارات جوه التطبيق' in ' '.join(notes)
+    record('ملاحظات النسخة مطابقة للمنشور', bool(notes) and not stale,
+           f'{len(notes)} ملاحظة | أولها: {(notes[0][:60] if notes else "—")}')
+    asset = latest.get('asset') or ''
+    if asset:
+        status, _, _ = http(f'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/{asset}', method='GET')
+        record('ملف النسخة موجود على الريلز', status == 200, f'{asset} -> {status}')
+
+
 def main():
     check_share('v')
     check_share('p')
@@ -204,6 +229,7 @@ def main():
     check_likes(uid)
     check_comments_notifications()
     check_download(uid, idt)
+    check_release_metadata()
     cleanup(uid)
     failed = [r for r in results if not r[1]]
     print(f'\n{len(results) - len(failed)}/{len(results)} نجحوا')
