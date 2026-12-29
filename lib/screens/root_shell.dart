@@ -137,7 +137,7 @@ class BottomNavBar extends StatelessWidget {
   final int unread;
   const BottomNavBar({super.key, required this.index, required this.onTap, this.unread = 0});
 
-  static const _items = <List<Object>>[
+  static const items = <List<Object>>[
     [Icons.home_rounded, 'home'],
     [Icons.auto_stories_outlined, 'stories'],
     [Icons.play_circle_outline_rounded, 'videos'],
@@ -160,7 +160,7 @@ class BottomNavBar extends StatelessWidget {
           height: 62,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List<Widget>.generate(_items.length, (int i) {
+            children: List<Widget>.generate(items.length, (int i) {
               final selected = i == index;
               return Expanded(
                 child: GestureDetector(
@@ -174,7 +174,7 @@ class BottomNavBar extends StatelessWidget {
                         clipBehavior: Clip.none,
                         children: <Widget>[
                           Icon(
-                            _items[i][0] as IconData,
+                            items[i][0] as IconData,
                             color: selected ? C.orange : C.muted,
                             size: 24,
                           ),
@@ -198,7 +198,7 @@ class BottomNavBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        t.t(_items[i][1] as String),
+                        t.t(items[i][1] as String),
                         style: TextStyle(
                           color: selected ? C.orange : C.muted,
                           fontSize: 9.5,

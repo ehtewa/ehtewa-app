@@ -57,9 +57,13 @@ class VideoItem {
   });
 
   factory VideoItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? <String, dynamic>{};
+    return VideoItem.fromMap(doc.id, doc.data() ?? <String, dynamic>{});
+  }
+
+  /// نفس التحويل بس من خريطة عادية — عشان الاختبارات والاستخدام من غير Firestore.
+  factory VideoItem.fromMap(String id, Map<String, dynamic> d) {
     return VideoItem(
-      id: doc.id,
+      id: id,
       title: (d['title'] ?? '') as String,
       description: (d['description'] ?? '') as String,
       durationSec: (d['durationSec'] as num?)?.toInt() ?? 0,

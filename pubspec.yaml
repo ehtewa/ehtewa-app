@@ -1,7 +1,7 @@
 name: ehtewa
 description: "احتواء — فيديوهات رقص: محتوى مجاني ومحتوى للمشتركين"
 publish_to: 'none'
-version: 1.2.11+23
+version: 1.2.12+24
 
 environment:
   sdk: ^3.14.0
