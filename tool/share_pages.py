@@ -51,10 +51,7 @@ PAGE = """<!doctype html>
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{image}">
-<meta property="og:image:secure_url" content="{image}">
-<meta property="og:image:alt" content="{title}">
-<meta property="og:image:type" content="image/jpeg">
+{image_tags}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
@@ -122,12 +119,65 @@ def write(path, out):
         fh.write(out)
 
 
-def render(kind, doc_id, title, desc, image, deep):
+def jpeg_size(data):
+    """أبعاد صورة JPEG من الهيدر من غير أي مكتبة."""
+    try:
+        i = 2
+        while i < len(data) - 9:
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
+                h = int.from_bytes(data[i + 5:i + 7], 'big')
+                w = int.from_bytes(data[i + 7:i + 9], 'big')
+                return w, h
+            seg = int.from_bytes(data[i + 2:i + 4], 'big')
+            i += 2 + seg
+    except Exception:  # noqa: BLE001
+        pass
+    return 0, 0
+
+
+def local_thumb(root, doc_id, remote):
+    """بينزّل صورة المعاينة جوه نفس الدومين — واتساب بيبقى أضمن مع صورة
+    من نفس السيرفر بدل دومين تاني، وبنكتب أبعادها في الـtags."""
+    path = os.path.join(root, 'thumbs', f'{doc_id}.jpg')
+    if not os.path.exists(path) or os.path.getsize(path) < 1000:
+        try:
+            req = urllib.request.Request(remote, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                data = r.read()
+            if len(data) < 1000:
+                return remote, 0, 0
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as fh:
+                fh.write(data)
+        except Exception:  # noqa: BLE001
+            return remote, 0, 0
+    try:
+        with open(path, 'rb') as fh:
+            w, h = jpeg_size(fh.read())
+    except Exception:  # noqa: BLE001
+        w, h = 0, 0
+    return f'{BASE}/thumbs/{doc_id}.jpg', w, h
+
+
+def render(kind, doc_id, title, desc, image, deep, width=0, height=0):
     url = f'{BASE}/{kind}/{doc_id}.html'
     ogtype = 'video.other' if kind == 'v' else 'article'
+    t = html.escape(title)
+    img = html.escape(image)
+    tags = (f'<meta property="og:image" content="{img}">\n'
+            f'<meta property="og:image:secure_url" content="{img}">\n'
+            f'<meta property="og:image:alt" content="{t}">\n'
+            f'<meta property="og:image:type" content="image/jpeg">')
+    if width and height:
+        tags += (f'\n<meta property="og:image:width" content="{width}">'
+                 f'\n<meta property="og:image:height" content="{height}">')
     return PAGE.format(
-        title=html.escape(title), desc=html.escape(desc), url=url,
-        image=html.escape(image), ogtype=ogtype, css=CSS,
+        title=t, desc=html.escape(desc), url=url,
+        image=img, image_tags=tags, ogtype=ogtype, css=CSS,
         deep=html.escape(deep), deep_js=json.dumps(deep, ensure_ascii=False),
     )
 
@@ -178,9 +228,10 @@ def main():
                 desc = clean(raw_desc, f'شاهد «{raw_title or "الفيديو"}» جوه تطبيق احتواء — فيديوهات وتمارين واشتراك.')
             else:
                 desc = clean(raw_desc, f'شاهد «{raw_title or "الصورة"}» جوه تطبيق احتواء.')
-            image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
+            remote = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
+            image, iw, ih = local_thumb(root, doc_id, remote)
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
-            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
+            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep, iw, ih))
             made[kind] += 1
         print('generated from shareCards+collections', made)
         return
@@ -194,9 +245,10 @@ def main():
             title = raw_title if ('احتواء' in raw_title or not raw_title) else f'{raw_title} — احتواء'
             title = title or fallback
             desc = clean(val(f, 'description'), 'شاهد المزيد جوه تطبيق احتواء.')
-            image = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
+            remote = val(f, 'thumb') or f'{THUMBS}/{("p_" if kind == "p" else "")}{doc_id}.jpg'
+            image, iw, ih = local_thumb(root, doc_id, remote)
             deep = f'ehtewa://{"video" if kind == "v" else "photo"}/{doc_id}'
-            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep))
+            write(os.path.join(root, kind, f'{doc_id}.html'), render(kind, doc_id, title, desc, image, deep, iw, ih))
             made[kind] += 1
     print('generated from collections', made)
 
