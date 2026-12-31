@@ -255,3 +255,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+# trigger: share pages (2026-12-31)
