@@ -5,8 +5,11 @@ import 'package:app_links/app_links.dart';
 
 /// استقبال لينكات المشاركة: ehtewa://video/<id> أو https://ehtewa.github.io/v/?id=<id>
 class DeepLinkService {
-  static const String webBase = 'https://ehtewa.github.io/ehtewa-app/v/';
-  static const String pageBase = 'https://ehtewa.github.io/ehtewa-app/v/';
+  // صفحات المعاينة بتتولد لحظة الرفع على موقع الحساب (ehtewa.github.io) عن طريق
+  // GitHub Actions + repository_dispatch من دالة photo-page/notify — مش بجدول.
+  // صفحات الدومين /ehtewa-app/ فضلت شغالة كاحتياطي للينكات القديمة.
+  static const String webBase = 'https://ehtewa.github.io/v/';
+  static const String pageBase = 'https://ehtewa.github.io/v/';
   /// صفحة المعاينة الديناميكية على Supabase: بترجّع HTML فيه og:title
   /// وog:image بتاع الفيديو نفسه، وبتتولد وقت الطلب — يعني مفيش انتظار
   /// ولا صفحة ناقصة زي /v/<id>.html اللي كانت بترجع 404.
@@ -39,7 +42,7 @@ class DeepLinkService {
 
   /// صفحة مشاركة الصورة.
   static String photoLinkFor(String photoId) =>
-      'https://ehtewa.github.io/ehtewa-app/p/$photoId.html?s=$_bust';
+      'https://ehtewa.github.io/p/$photoId.html?s=$_bust';
 
   static Future<void> init() async {
     try {
